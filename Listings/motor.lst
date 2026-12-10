@@ -1,0 +1,107 @@
+C51 COMPILER V9.54   MOTOR                                                                 12/10/2026 17:56:40 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE MOTOR
+OBJECT MODULE PLACED IN .\Objects\motor.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE motor.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\mot
+                    -or.lst) TABS(2) OBJECT(.\Objects\motor.obj)
+
+line level    source
+
+   1          #include <REG52.H>
+   2          #include "motor.h"
+   3          #include "timer.h"
+   4          
+   5          sbit AIN1 = P1^0;
+   6          sbit AIN2 = P1^1;
+   7          sbit BIN1 = P1^2;
+   8          sbit BIN2 = P1^3;
+   9          sbit STBY = P1^6;
+  10          
+  11          #define MAX_SPEED 90
+  12          
+  13          void motor_init(void)
+  14          {
+  15   1          STBY = 0;
+  16   1      
+  17   1          AIN1 = 0;
+  18   1          AIN2 = 0;
+  19   1          BIN1 = 0;
+  20   1          BIN2 = 0;
+  21   1      
+  22   1          pwm_set_duty(0, 0);
+  23   1      
+  24   1          STBY = 1;
+  25   1      }
+  26          
+  27          void motor_left(int speed)
+  28          {
+  29   1          if (speed > MAX_SPEED) speed = MAX_SPEED;
+  30   1          if (speed < 0) speed = 0;
+  31   1      
+  32   1          if (speed == 0)
+  33   1          {
+  34   2              AIN1 = 0;
+  35   2              AIN2 = 0;
+  36   2          }
+  37   1          else
+  38   1          {
+  39   2              AIN1 = 1;
+  40   2              AIN2 = 0;
+  41   2          }
+  42   1      
+  43   1          pwm_set_duty((unsigned char)speed,
+  44   1                       pwm_get_right());
+  45   1      }
+  46          
+  47          void motor_right(int speed)
+  48          {
+  49   1          if (speed > MAX_SPEED) speed = MAX_SPEED;
+  50   1          if (speed < 0) speed = 0;
+  51   1      
+  52   1          if (speed == 0)
+  53   1          {
+  54   2              BIN1 = 0;
+C51 COMPILER V9.54   MOTOR                                                                 12/10/2026 17:56:40 PAGE 2   
+
+  55   2              BIN2 = 0;
+  56   2          }
+  57   1          else
+  58   1          {
+  59   2              BIN1 = 1;
+  60   2              BIN2 = 0;
+  61   2          }
+  62   1      
+  63   1          pwm_set_duty(pwm_get_left(),
+  64   1                       (unsigned char)speed);
+  65   1      }
+  66          
+  67          void motor_run(int left, int right)
+  68          {
+  69   1          motor_left(left);
+  70   1          motor_right(right);
+  71   1      }
+  72          
+  73          void motor_stop(void)
+  74          {
+  75   1          pwm_set_duty(0, 0);
+  76   1      
+  77   1          AIN1 = 0;
+  78   1          AIN2 = 0;
+  79   1          BIN1 = 0;
+  80   1          BIN2 = 0;
+  81   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    172    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----       6
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

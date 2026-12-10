@@ -1,0 +1,109 @@
+C51 COMPILER V9.54   CONTROL                                                               12/10/2026 18:06:40 PAGE 1   
+
+
+C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
+OBJECT MODULE PLACED IN .\Objects\control.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE control.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\c
+                    -ontrol.lst) TABS(2) OBJECT(.\Objects\control.obj)
+
+line level    source
+
+   1          #include "control.h"
+   2          #include "sensor.h"
+   3          #include "motor.h"
+   4          
+   5          #define BASE_SPEED 48
+   6          #define MAX_SPEED 90
+   7          
+   8          #define KP 7
+   9          #define KD 12
+  10          
+  11          int last_position = 0;
+  12          int last_error = 0;
+  13          
+  14          void control_init(void)
+  15          {
+  16   1          last_position = 0;
+  17   1          last_error = 0;
+  18   1      }
+  19          
+  20          int limit_speed(int speed)
+  21          {
+  22   1          if (speed > MAX_SPEED)
+  23   1              speed = MAX_SPEED;
+  24   1      
+  25   1          if (speed < 0)
+  26   1              speed = 0;
+  27   1      
+  28   1          return speed;
+  29   1      }
+  30          
+  31          void control_run(void)
+  32          {
+  33   1          /* 所有局部变量放在函数开头 */
+  34   1          unsigned char sensor_value;
+  35   1      
+  36   1          int position;
+  37   1          int error;
+  38   1          int derivative;
+  39   1          int correction;
+  40   1      
+  41   1          int left_speed;
+  42   1          int right_speed;
+  43   1      
+  44   1          /* 读取传感器 */
+  45   1          sensor_value = sensor_read();
+  46   1      
+  47   1          /* 判断是否检测到黑线 */
+  48   1          if (!sensor_position(sensor_value, &position))
+  49   1          {
+  50   2              if (last_position < 0)
+  51   2                  motor_run(18, 55);
+  52   2      
+  53   2              else if (last_position > 0)
+  54   2                  motor_run(55, 18);
+C51 COMPILER V9.54   CONTROL                                                               12/10/2026 18:06:40 PAGE 2   
+
+  55   2      
+  56   2              else
+  57   2                  motor_stop();
+  58   2      
+  59   2              return;
+  60   2          }
+  61   1      
+  62   1          last_position = position;
+  63   1      
+  64   1          /* 计算误差 */
+  65   1          error = position / 100;
+  66   1      
+  67   1          /* 计算误差变化 */
+  68   1          derivative = error - last_error;
+  69   1      
+  70   1          /* PD控制 */
+  71   1          correction = KP * error + KD * derivative;
+  72   1      
+  73   1          /* 计算左右电机速度 */
+  74   1          left_speed = BASE_SPEED + correction;
+  75   1          right_speed = BASE_SPEED - correction;
+  76   1      
+  77   1          left_speed = limit_speed(left_speed);
+  78   1          right_speed = limit_speed(right_speed);
+  79   1      
+  80   1          motor_run(left_speed, right_speed);
+  81   1      
+  82   1          last_error = error;
+  83   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    209    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      4       4
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
