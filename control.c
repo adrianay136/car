@@ -2,8 +2,8 @@
 #include "sensor.h"
 #include "motor.h"
 
-#define BASE_SPEED 48
-#define MAX_SPEED 90
+#define BASE_SPEED 25
+#define MAX_SPEED 40
 
 #define KP 7
 #define KD 12
