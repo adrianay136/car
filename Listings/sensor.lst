@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   SENSOR                                                                12/16/2026 16:53:43 PAGE 1   
+C51 COMPILER V9.54   SENSOR                                                                12/16/2026 20:03:40 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE SENSOR
@@ -8,83 +8,45 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE sensor.c OPTIMIZE(8,SPEED) BROWS
 
 line level    source
 
-   1          
-   2          #include <REG52.H>
-   3          #include "sensor.h"
-   4          
-   5          /* 四路传感器引脚 */
-   6          sbit S0 = P2^3;
-   7          sbit S1 = P2^2;
-   8          sbit S2 = P2^1;
-   9          sbit S3 = P2^0;
-  10          
-  11          /* 传感器初始化 */
-  12          void sensor_init(void)
-  13          {
-  14   1          P2 = 0xFF;
-  15   1      }
-  16          
-  17          /* 读取传感器 */
-  18          unsigned char sensor_read(void)
-  19          {
-  20   1          unsigned char sensor_value = 0;
-  21   1      
-  22   1          if (S0 == 0) sensor_value |= 0x08;
-  23   1          if (S1 == 0) sensor_value |= 0x04;
-  24   1          if (S2 == 0) sensor_value |= 0x02;
-  25   1          if (S3 == 0) sensor_value |= 0x01;
-  26   1      
-  27   1          return sensor_value;
-  28   1      }
-  29          
-  30          /* 计算黑线位置 */
-  31          bit sensor_position(unsigned char sensor_value,
-  32                              int *position)
-  33          {
-  34   1          int sum = 0;
-  35   1          unsigned char count = 0;
-  36   1      
-  37   1          if (sensor_value & 0x08)
-  38   1          {
-  39   2              sum -= 300;
-  40   2              count++;
-  41   2          }
-  42   1      
-  43   1          if (sensor_value & 0x04)
-  44   1          {
-  45   2              sum -= 100;
-  46   2              count++;
-  47   2          }
-  48   1      
-  49   1          if (sensor_value & 0x02)
-  50   1          {
-  51   2              sum += 100;
-  52   2              count++;
-  53   2          }
-  54   1      
-C51 COMPILER V9.54   SENSOR                                                                12/16/2026 16:53:43 PAGE 2   
-
-  55   1          if (sensor_value & 0x01)
-  56   1          {
-  57   2              sum += 300;
-  58   2              count++;
-  59   2          }
-  60   1      
-  61   1          if (count == 0)
-  62   1              return 0;
-  63   1      
-  64   1          *position = sum / count;
-  65   1      
-  66   1          return 1;
-  67   1      }
+   1          #include <REG52.H>
+   2          #include "sensor.h"
+   3          
+   4          /* 六路灰度传感器引脚 */
+   5          sbit S0 = P2^0;
+   6          sbit S1 = P2^1;
+   7          sbit S2 = P2^2;
+   8          sbit S3 = P2^3;
+   9          sbit S4 = P2^4;
+  10          sbit S5 = P2^5;
+  11          
+  12          /* 传感器初始化 */
+  13          void sensor_init(void)
+  14          {
+  15   1          P2 |= 0x3F;
+  16   1      }
+  17          
+  18          /* 读取六路灰度传感器 */
+  19          unsigned char sensor_read(void)
+  20          {
+  21   1          unsigned char value = 0;
+  22   1      
+  23   1          if(S0) value |= 0x01;
+  24   1          if(S1) value |= 0x02;
+  25   1          if(S2) value |= 0x04;
+  26   1          if(S3) value |= 0x08;
+  27   1          if(S4) value |= 0x10;
+  28   1          if(S5) value |= 0x20;
+  29   1      
+  30   1          return value;
+  31   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    121    ----
+   CODE SIZE        =     41    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =   ----       3
+   DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.

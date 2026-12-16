@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   CONTROL                                                               12/16/2026 16:31:16 PAGE 1   
+C51 COMPILER V9.54   CONTROL                                                               12/16/2026 18:11:14 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
@@ -8,95 +8,112 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE control.c OPTIMIZE(8,SPEED) BROW
 
 line level    source
 
-   1          #include "control.h"
-   2          #include "sensor.h"
-   3          #include "motor.h"
-   4          
-   5          #define BASE_SPEED 25
-   6          #define MAX_SPEED 40
-   7          
-   8          #define KP 7
-   9          #define KD 12
-  10          
-  11          int last_position = 0;
-  12          int last_error = 0;
+   1          
+   2          #include "control.h"
+   3          #include "sensor.h"
+   4          #include "motor.h"
+   5          
+   6          /* 基础速度 */
+   7          #define BASE_SPEED 18
+   8          #define MAX_SPEED 55
+   9          
+  10          /* PD 参数：先降低微分力度，减少左右抖动 */
+  11          #define KP 6
+  12          #define KD 4
   13          
-  14          void control_init(void)
-  15          {
-  16   1          last_position = 0;
-  17   1          last_error = 0;
-  18   1      }
-  19          
-  20          int limit_speed(int speed)
-  21          {
-  22   1          if (speed > MAX_SPEED)
-  23   1              speed = MAX_SPEED;
-  24   1      
-  25   1          if (speed < 0)
-  26   1              speed = 0;
-  27   1      
-  28   1          return speed;
-  29   1      }
-  30          
-  31          void control_run(void)
-  32          {
-  33   1          /* 所有局部变量放在函数开头 */
-  34   1          unsigned char sensor_value;
-  35   1      
-  36   1          int position;
-  37   1          int error;
-  38   1          int derivative;
-  39   1          int correction;
-  40   1      
-  41   1          int left_speed;
-  42   1          int right_speed;
-  43   1      
-  44   1          /* 读取传感器 */
-  45   1          sensor_value = sensor_read();
-  46   1      
-  47   1          /* 判断是否检测到黑线 */
-  48   1          if (!sensor_position(sensor_value, &position))
-  49   1          {
-  50   2              if (last_position < 0)
-  51   2                  motor_run(18, 55);
-  52   2      
-  53   2              else if (last_position > 0)
-  54   2                  motor_run(55, 18);
-C51 COMPILER V9.54   CONTROL                                                               12/16/2026 16:31:16 PAGE 2   
+  14          /* 丢线搜索速度 */
+  15          #define SEARCH_INNER 12
+  16          #define SEARCH_OUTER 35
+  17          
+  18          int last_position = 0;
+  19          int last_error = 0;
+  20          
+  21          /* 初始化 */
+  22          void control_init(void)
+  23          {
+  24   1          last_position = 0;
+  25   1          last_error = 0;
+  26   1      }
+  27          
+  28          /* 速度限制 */
+  29          int limit_speed(int speed)
+  30          {
+  31   1          if (speed > MAX_SPEED)
+  32   1              speed = MAX_SPEED;
+  33   1      
+  34   1          if (speed < 0)
+  35   1              speed = 0;
+  36   1      
+  37   1          return speed;
+  38   1      }
+  39          
+  40          /* 循迹控制 */
+  41          void control_run(void)
+  42          {
+  43   1          unsigned char sensor_value;
+  44   1      
+  45   1          int position;
+  46   1          int error;
+  47   1          int derivative;
+  48   1          int correction;
+  49   1      
+  50   1          int left_speed;
+  51   1          int right_speed;
+  52   1      
+  53   1          sensor_value = sensor_read();
+  54   1      
+C51 COMPILER V9.54   CONTROL                                                               12/16/2026 18:11:14 PAGE 2   
 
-  55   2      
-  56   2              else
-  57   2                  motor_stop();
-  58   2      
-  59   2              return;
-  60   2          }
-  61   1      
-  62   1          last_position = position;
-  63   1      
-  64   1          /* 计算误差 */
-  65   1          error = position / 100;
-  66   1      
-  67   1          /* 计算误差变化 */
-  68   1          derivative = error - last_error;
-  69   1      
-  70   1          /* PD控制 */
-  71   1          correction = KP * error + KD * derivative;
-  72   1      
-  73   1          /* 计算左右电机速度 */
-  74   1          left_speed = BASE_SPEED + correction;
-  75   1          right_speed = BASE_SPEED - correction;
-  76   1      
-  77   1          left_speed = limit_speed(left_speed);
-  78   1          right_speed = limit_speed(right_speed);
-  79   1      
-  80   1          motor_run(left_speed, right_speed);
+  55   1          /* 丢线处理 */
+  56   1          if (!sensor_position(sensor_value, &position))
+  57   1          {
+  58   2              if (last_position < 0)
+  59   2              {
+  60   3                  /* 黑线在左侧，向左寻找 */
+  61   3                  motor_run(SEARCH_INNER, SEARCH_OUTER);
+  62   3              }
+  63   2              else if (last_position > 0)
+  64   2              {
+  65   3                  /* 黑线在右侧，向右寻找 */
+  66   3                  motor_run(SEARCH_OUTER, SEARCH_INNER);
+  67   3              }
+  68   2              else
+  69   2              {
+  70   3                  motor_stop();
+  71   3              }
+  72   2      
+  73   2              return;
+  74   2          }
+  75   1      
+  76   1          /* 记录当前位置 */
+  77   1          last_position = position;
+  78   1      
+  79   1          /* 计算偏差 */
+  80   1          error = position / 100;
   81   1      
-  82   1          last_error = error;
-  83   1      }
+  82   1          /* PD 控制 */
+  83   1          derivative = error - last_error;
+  84   1      
+  85   1          correction = KP * error + KD * derivative;
+  86   1      
+  87   1          /* 左右轮差速 */
+  88   1          left_speed = BASE_SPEED + correction;
+  89   1          right_speed = BASE_SPEED - correction;
+  90   1      
+  91   1          /* 限制速度 */
+  92   1          left_speed = limit_speed(left_speed);
+  93   1          right_speed = limit_speed(right_speed);
+  94   1      
+  95   1          /* 输出电机控制 */
+  96   1          motor_run(left_speed, right_speed);
+  97   1      
+  98   1          /* 保存误差 */
+  99   1          last_error = error;
+ 100   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    209    ----
+   CODE SIZE        =    215    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----

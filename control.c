@@ -1,22 +1,31 @@
+
 #include "control.h"
 #include "sensor.h"
 #include "motor.h"
 
-#define BASE_SPEED 25
-#define MAX_SPEED 40
+/* 基础速度 */
+#define BASE_SPEED 18
+#define MAX_SPEED 55
 
-#define KP 7
-#define KD 12
+/* PD 参数：先降低微分力度，减少左右抖动 */
+#define KP 6
+#define KD 4
+
+/* 丢线搜索速度 */
+#define SEARCH_INNER 12
+#define SEARCH_OUTER 35
 
 int last_position = 0;
 int last_error = 0;
 
+/* 初始化 */
 void control_init(void)
 {
     last_position = 0;
     last_error = 0;
 }
 
+/* 速度限制 */
 int limit_speed(int speed)
 {
     if (speed > MAX_SPEED)
@@ -28,9 +37,9 @@ int limit_speed(int speed)
     return speed;
 }
 
+/* 循迹控制 */
 void control_run(void)
 {
-    /* 所有局部变量放在函数开头 */
     unsigned char sensor_value;
 
     int position;
@@ -41,43 +50,51 @@ void control_run(void)
     int left_speed;
     int right_speed;
 
-    /* 读取传感器 */
     sensor_value = sensor_read();
 
-    /* 判断是否检测到黑线 */
+    /* 丢线处理 */
     if (!sensor_position(sensor_value, &position))
     {
         if (last_position < 0)
-            motor_run(18, 55);
-
+        {
+            /* 黑线在左侧，向左寻找 */
+            motor_run(SEARCH_INNER, SEARCH_OUTER);
+        }
         else if (last_position > 0)
-            motor_run(55, 18);
-
+        {
+            /* 黑线在右侧，向右寻找 */
+            motor_run(SEARCH_OUTER, SEARCH_INNER);
+        }
         else
+        {
             motor_stop();
+        }
 
         return;
     }
 
+    /* 记录当前位置 */
     last_position = position;
 
-    /* 计算误差 */
+    /* 计算偏差 */
     error = position / 100;
 
-    /* 计算误差变化 */
+    /* PD 控制 */
     derivative = error - last_error;
 
-    /* PD控制 */
     correction = KP * error + KD * derivative;
 
-    /* 计算左右电机速度 */
+    /* 左右轮差速 */
     left_speed = BASE_SPEED + correction;
     right_speed = BASE_SPEED - correction;
 
+    /* 限制速度 */
     left_speed = limit_speed(left_speed);
     right_speed = limit_speed(right_speed);
 
+    /* 输出电机控制 */
     motor_run(left_speed, right_speed);
 
+    /* 保存误差 */
     last_error = error;
 }
