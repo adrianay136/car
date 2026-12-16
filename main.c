@@ -5,7 +5,7 @@
 #include "control.h"
 #include "key.h"
 
-volatile bit running = 0;
+volatile bit running = 1;
 
 void delay_ms(unsigned int ms)
 {

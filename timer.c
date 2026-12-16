@@ -1,8 +1,8 @@
 #include <REG52.H>
 #include "timer.h"
 
-sbit PWMA = P1^4;
-sbit PWMB = P1^5;
+sbit PWMA = P1^6;
+sbit PWMB = P1^0;
 
 #define T0_RELOAD_H 0xFF
 #define T0_RELOAD_L 0xA4

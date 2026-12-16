@@ -2,11 +2,11 @@
 #include "motor.h"
 #include "timer.h"
 
-sbit AIN1 = P1^0;
-sbit AIN2 = P1^1;
+sbit AIN1 = P1^4;
+sbit AIN2 = P1^5;
 sbit BIN1 = P1^2;
-sbit BIN2 = P1^3;
-sbit STBY = P1^6;
+sbit BIN2 = P1^1;
+sbit STBY = P1^3;
 
 #define MAX_SPEED 90
 
