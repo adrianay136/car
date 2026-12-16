@@ -3,10 +3,10 @@
 #include "sensor.h"
 
 /* 四路传感器引脚 */
-sbit S0 = P2^0;
-sbit S1 = P2^1;
-sbit S2 = P2^2;
-sbit S3 = P2^3;
+sbit S0 = P2^3;
+sbit S1 = P2^2;
+sbit S2 = P2^1;
+sbit S3 = P2^0;
 
 /* 传感器初始化 */
 void sensor_init(void)

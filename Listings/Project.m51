@@ -1,4 +1,4 @@
-BL51 BANKED LINKER/LOCATER V6.22                                                        12/16/2026  16:31:16  PAGE 1
+BL51 BANKED LINKER/LOCATER V6.22                                                        12/16/2026  16:53:43  PAGE 1
 
 
 BL51 BANKED LINKER/LOCATER V6.22, INVOKED BY:
@@ -59,7 +59,7 @@ LINK MAP OF MODULE:  .\Objects\Project (MAIN)
             CODE    038AH     001BH     UNIT         ?PR?_LIMIT_SPEED?CONTROL
             CODE    03A5H     001BH     UNIT         ?PR?KEY_PRESSED?KEY
             CODE    03C0H     001AH     UNIT         ?PR?SENSOR_READ?SENSOR
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 2
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 2
 
 
             CODE    03DAH     0015H     UNIT         ?PR?_PWM_SET_DUTY?TIMER
@@ -119,7 +119,7 @@ SEGMENT                               DATA_GROUP
 
 ?PR?_MOTOR_LEFT?MOTOR               000EH    0002H
   +--> ?PR?PWM_GET_RIGHT?TIMER
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 3
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 3
 
 
   +--> ?PR?_PWM_SET_DUTY?TIMER
@@ -179,7 +179,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0336H         LINE#         36
   C:0336H         LINE#         38
   C:0339H         LINE#         39
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 4
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 4
 
 
   C:033EH         LINE#         41
@@ -239,7 +239,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   -------         ENDPROC       _MOTOR_LEFT
   -------         PROC          _MOTOR_RIGHT
   D:000EH         SYMBOL        speed
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 5
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 5
 
 
   C:029CH         LINE#         47
@@ -299,7 +299,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   D:0015H         PUBLIC        left_duty
   B:0088H.4       PUBLIC        TR0
   D:0016H         PUBLIC        pwm_tick
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 6
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 6
 
 
   D:00C8H         PUBLIC        T2CON
@@ -359,7 +359,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   D:0010H         PUBLIC        last_position
   C:038AH         PUBLIC        _limit_speed
   C:0446H         PUBLIC        control_init
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 7
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 7
 
 
   C:00CAH         PUBLIC        control_run
@@ -419,7 +419,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
 
   -------         MODULE        KEY
   C:0000H         SYMBOL        _ICE_DUMMY_
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 8
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 8
 
 
   D:0090H         PUBLIC        P1
@@ -474,12 +474,12 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0000H         SYMBOL        _ICE_DUMMY_
   D:0090H         PUBLIC        P1
   D:00A0H         PUBLIC        P2
-  B:00A0H.0       PUBLIC        S0
+  B:00A0H.3       PUBLIC        S0
   D:00B0H         PUBLIC        P3
-  B:00A0H.1       PUBLIC        S1
-  B:00A0H.2       PUBLIC        S2
-  B:00A0H.3       PUBLIC        S3
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 9
+  B:00A0H.2       PUBLIC        S1
+  B:00A0H.1       PUBLIC        S2
+  B:00A0H.0       PUBLIC        S3
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 9
 
 
   D:00A8H         PUBLIC        IE
@@ -539,7 +539,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0232H         LINE#         53
   C:0232H         LINE#         55
   C:0236H         LINE#         56
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:31:16  PAGE 10
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/16/2026  16:53:43  PAGE 10
 
 
   C:0236H         LINE#         57
