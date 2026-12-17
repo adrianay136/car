@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   SENSOR                                                                12/16/2026 20:03:40 PAGE 1   
+C51 COMPILER V9.54   SENSOR                                                                12/17/2026 16:06:26 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE SENSOR
@@ -11,42 +11,138 @@ line level    source
    1          #include <REG52.H>
    2          #include "sensor.h"
    3          
-   4          /* 六路灰度传感器引脚 */
-   5          sbit S0 = P2^0;
-   6          sbit S1 = P2^1;
-   7          sbit S2 = P2^2;
-   8          sbit S3 = P2^3;
-   9          sbit S4 = P2^4;
-  10          sbit S5 = P2^5;
-  11          
-  12          /* 传感器初始化 */
-  13          void sensor_init(void)
-  14          {
-  15   1          P2 |= 0x3F;
-  16   1      }
-  17          
-  18          /* 读取六路灰度传感器 */
-  19          unsigned char sensor_read(void)
-  20          {
-  21   1          unsigned char value = 0;
-  22   1      
-  23   1          if(S0) value |= 0x01;
-  24   1          if(S1) value |= 0x02;
-  25   1          if(S2) value |= 0x04;
-  26   1          if(S3) value |= 0x08;
-  27   1          if(S4) value |= 0x10;
-  28   1          if(S5) value |= 0x20;
-  29   1      
-  30   1          return value;
-  31   1      }
+   4          /*
+   5           * 黑线电平设置：
+   6           * 0：黑线时 OUT 为低电平
+   7           * 1：黑线时 OUT 为高电平
+   8           *
+   9           * 当前先按 0 测试。
+  10           */
+  11          #define BLACK_LEVEL 0
+  12          
+  13          /* 六路灰度传感器引脚 */
+  14          sbit S0 = P2^0;
+  15          sbit S1 = P2^1;
+  16          sbit S2 = P2^2;
+  17          sbit S3 = P2^3;
+  18          sbit S4 = P2^4;
+  19          sbit S5 = P2^5;
+  20          
+  21          /* 传感器初始化 */
+  22          void sensor_init(void)
+  23          {
+  24   1          /* P2.0 ~ P2.5 置高，作为输入 */
+  25   1          P2 |= 0x3F;
+  26   1      }
+  27          
+  28          /*
+  29           * 读取六路传感器
+  30           *
+  31           * 统一规定：
+  32           * bit5 = 最左侧 P2.5
+  33           * bit4 = P2.4
+  34           * bit3 = P2.3
+  35           * bit2 = P2.2
+  36           * bit1 = P2.1
+  37           * bit0 = 最右侧 P2.0
+  38           *
+  39           * 检测到黑线时，对应位置为 1。
+  40           */
+  41          unsigned char sensor_read(void)
+  42          {
+  43   1          unsigned char value = 0;
+  44   1      
+  45   1          if (S5 == BLACK_LEVEL) value |= 0x20;
+  46   1          if (S4 == BLACK_LEVEL) value |= 0x10;
+  47   1          if (S3 == BLACK_LEVEL) value |= 0x08;
+  48   1          if (S2 == BLACK_LEVEL) value |= 0x04;
+  49   1          if (S1 == BLACK_LEVEL) value |= 0x02;
+  50   1          if (S0 == BLACK_LEVEL) value |= 0x01;
+  51   1      
+  52   1          return value;
+  53   1      }
+  54          
+C51 COMPILER V9.54   SENSOR                                                                12/17/2026 16:06:26 PAGE 2   
+
+  55          /*
+  56           * 计算黑线位置
+  57           *
+  58           * 左侧为负数，右侧为正数。
+  59           *
+  60           * P2.5 = -500
+  61           * P2.4 = -300
+  62           * P2.3 = -100
+  63           * P2.2 = +100
+  64           * P2.1 = +300
+  65           * P2.0 = +500
+  66           *
+  67           * 多个传感器检测到黑线时取平均值。
+  68           *
+  69           * 返回：
+  70           * 1：检测到了黑线
+  71           * 0：没有检测到黑线
+  72           */
+  73          bit sensor_position(unsigned char sensor_value, int *position)
+  74          {
+  75   1          int sum = 0;
+  76   1          unsigned char count = 0;
+  77   1      
+  78   1          if (sensor_value & 0x20)
+  79   1          {
+  80   2              sum -= 500;
+  81   2              count++;
+  82   2          }
+  83   1      
+  84   1          if (sensor_value & 0x10)
+  85   1          {
+  86   2              sum -= 300;
+  87   2              count++;
+  88   2          }
+  89   1      
+  90   1          if (sensor_value & 0x08)
+  91   1          {
+  92   2              sum -= 100;
+  93   2              count++;
+  94   2          }
+  95   1      
+  96   1          if (sensor_value & 0x04)
+  97   1          {
+  98   2              sum += 100;
+  99   2              count++;
+ 100   2          }
+ 101   1      
+ 102   1          if (sensor_value & 0x02)
+ 103   1          {
+ 104   2              sum += 300;
+ 105   2              count++;
+ 106   2          }
+ 107   1      
+ 108   1          if (sensor_value & 0x01)
+ 109   1          {
+ 110   2              sum += 500;
+ 111   2              count++;
+ 112   2          }
+ 113   1      
+ 114   1          if (count == 0)
+ 115   1          {
+ 116   2              *position = 0;
+C51 COMPILER V9.54   SENSOR                                                                12/17/2026 16:06:26 PAGE 3   
+
+ 117   2              return 0;
+ 118   2          }
+ 119   1      
+ 120   1          *position = sum / count;
+ 121   1      
+ 122   1          return 1;
+ 123   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =     41    ----
+   CODE SIZE        =    196    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =   ----    ----
+   DATA SIZE        =   ----       5
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.
