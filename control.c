@@ -2,16 +2,21 @@
 #include "sensor.h"
 #include "motor.h"
 
+/* 基础速度和最大速度 */
 #define BASE_SPEED 15
 #define MAX_SPEED 55
 
-#define KP 7
+/* 转向参数 */
+#define KP 8
 #define KD 1
 
-#define MAX_CORRECTION 35
+/* 最大转向修正 */
+#define MAX_CORRECTION 40
+
+/* 限制微分突变 */
 #define MAX_DERIVATIVE 3
 
-/* 丢线搜索参数 */
+/* 丢线搜索速度 */
 #define SEARCH_INNER 12
 #define SEARCH_OUTER 35
 
@@ -21,28 +26,18 @@
 /* 上一次误差 */
 static int last_error = 0;
 
-/* 最近一次明显偏向的方向
- * -1：左侧
- *  1：右侧
- *  0：尚未确定
- */
+/* 上一次明显偏向
+   -1：左侧
+    1：右侧
+    0：未知
+*/
 static int last_turn_direction = 0;
 
 /* 丢线计数 */
 static unsigned char lost_count = 0;
 
-/* 是否经历过丢线 */
+/* 是否刚刚重新找到黑线 */
 static unsigned char was_lost = 0;
-
-
-/* 初始化 */
-void control_init(void)
-{
-    last_error = 0;
-    last_turn_direction = 0;
-    lost_count = 0;
-    was_lost = 0;
-}
 
 
 /* 速度限制 */
@@ -55,6 +50,16 @@ int limit_speed(int speed)
         speed = 0;
 
     return speed;
+}
+
+
+/* 初始化 */
+void control_init(void)
+{
+    last_error = 0;
+    last_turn_direction = 0;
+    lost_count = 0;
+    was_lost = 0;
 }
 
 
@@ -71,28 +76,28 @@ void control_run(void)
     int left_speed;
     int right_speed;
 
-    /* 读取传感器 */
+    /* 读取六路传感器 */
     sensor_value = sensor_read();
 
-    /* 判断是否检测到黑线 */
+    /* 计算黑线位置 */
     if (!sensor_position(sensor_value, &position))
     {
         if (lost_count < LOST_CONFIRM_COUNT)
             lost_count++;
 
-        /* 连续丢线达到阈值才开始搜索 */
+        /* 连续丢线后再启动搜索 */
         if (lost_count >= LOST_CONFIRM_COUNT)
         {
             was_lost = 1;
 
             if (last_turn_direction < 0)
             {
-                /* 上次偏左，继续向左寻找 */
+                /* 黑线最后在左边，向左搜索 */
                 motor_run(SEARCH_INNER, SEARCH_OUTER);
             }
             else if (last_turn_direction > 0)
             {
-                /* 上次偏右，继续向右寻找 */
+                /* 黑线最后在右边，向右搜索 */
                 motor_run(SEARCH_OUTER, SEARCH_INNER);
             }
             else
@@ -104,18 +109,18 @@ void control_run(void)
         return;
     }
 
-    /* 如果刚刚经历过丢线，恢复时不使用微分项 */
+    /* 找回黑线 */
     if (lost_count > 0)
         was_lost = 1;
 
     lost_count = 0;
 
-    /* 更新最近一次明显偏向的方向 */
-    if (position <= -100)
+    /* 记录偏向方向 */
+    if (position < -100)
     {
         last_turn_direction = -1;
     }
-    else if (position >= 100)
+    else if (position > 100)
     {
         last_turn_direction = 1;
     }
@@ -123,7 +128,7 @@ void control_run(void)
     /* 计算偏差 */
     error = position / 100;
 
-    /* 微分控制 */
+    /* 计算微分 */
     if (was_lost)
     {
         derivative = 0;
@@ -134,42 +139,42 @@ void control_run(void)
         derivative = error - last_error;
     }
 
-    /* 限制微分变化 */
+    /* 限制微分突变 */
     if (derivative > MAX_DERIVATIVE)
         derivative = MAX_DERIVATIVE;
 
     if (derivative < -MAX_DERIVATIVE)
         derivative = -MAX_DERIVATIVE;
 
-    /* PD 修正 */
-    /* 左右转弯分别使用不同力度 */
-		if (error < 0)
-		{
-				/* 黑线偏左：增强左转力度 */
-				correction = 9 * error + KD * derivative;
-		}
-		else
-		{
-				/* 黑线偏右：保持原来的右转力度 */
-				correction = 7 * error + KD * derivative;
-		}
+    /*
+       PD控制
 
-    /* 限制最大修正力度 */
+       黑线偏左：
+       correction为负
+       左轮减速，右轮加速
+
+       黑线偏右：
+       correction为正
+       左轮加速，右轮减速
+    */
+    correction = KP * error + KD * derivative;
+
+    /* 限制转向力度 */
     if (correction > MAX_CORRECTION)
         correction = MAX_CORRECTION;
 
     if (correction < -MAX_CORRECTION)
         correction = -MAX_CORRECTION;
 
-    /* 左右轮差速 */
+    /* 计算左右轮速度 */
     left_speed = BASE_SPEED + correction;
     right_speed = BASE_SPEED - correction;
 
-    /* 限制电机速度 */
+    /* 限制速度 */
     left_speed = limit_speed(left_speed);
     right_speed = limit_speed(right_speed);
 
-    /* 输出电机控制 */
+    /* 输出电机 */
     motor_run(left_speed, right_speed);
 
     /* 保存误差 */
