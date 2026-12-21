@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 1   
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
@@ -8,202 +8,328 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE control.c OPTIMIZE(8,SPEED) BROW
 
 line level    source
 
-   1          #include "control.h"
-   2          #include "sensor.h"
-   3          #include "motor.h"
-   4          
-   5          /* 基础速度和最大速度 */
-   6          #define BASE_SPEED 15
-   7          #define MAX_SPEED 55
-   8          
-   9          /* 转向参数 */
+   1          
+   2          #include "control.h"
+   3          #include "sensor.h"
+   4          #include "motor.h"
+   5          
+   6          /* 普通循迹参数 */
+   7          #define BASE_SPEED 15
+   8          #define MAX_SPEED 55
+   9          
   10          #define KP 8
   11          #define KD 1
   12          
-  13          /* 最大转向修正 */
-  14          #define MAX_CORRECTION 40
+  13          #define MAX_CORRECTION 40
+  14          #define MAX_DERIVATIVE 3
   15          
-  16          /* 限制微分突变 */
-  17          #define MAX_DERIVATIVE 3
-  18          
-  19          /* 丢线搜索速度 */
-  20          #define SEARCH_INNER 12
-  21          #define SEARCH_OUTER 35
-  22          
-  23          /* 连续丢线确认次数 */
-  24          #define LOST_CONFIRM_COUNT 2
-  25          
-  26          /* 上一次误差 */
-  27          static int last_error = 0;
-  28          
-  29          /* 上一次明显偏向
-  30             -1：左侧
-  31              1：右侧
-  32              0：未知
-  33          */
-  34          static int last_turn_direction = 0;
+  16          /* 丢线搜索速度 */
+  17          #define SEARCH_INNER 12
+  18          #define SEARCH_OUTER 35
+  19          
+  20          /* 急弯速度：负数代表反转 */
+  21          #define ACUTE_INNER_SPEED 8
+  22          #define ACUTE_OUTER_SPEED 25
+  23          
+  24          /* 急弯进入和退出阈值 */
+  25          #define ACUTE_THRESHOLD 300
+  26          #define CENTER_THRESHOLD 150
+  27          
+  28          /* 连续确认次数 */
+  29          #define LOST_CONFIRM_COUNT 2
+  30          #define ACUTE_CONFIRM_COUNT 2
+  31          #define CENTER_CONFIRM_COUNT 3
+  32          
+  33          /* 最后一次误差 */
+  34          static int last_error = 0;
   35          
-  36          /* 丢线计数 */
-  37          static unsigned char lost_count = 0;
+  36          /* 最后一次偏向方向 */
+  37          static int last_turn_direction = 0;
   38          
-  39          /* 是否刚刚重新找到黑线 */
-  40          static unsigned char was_lost = 0;
+  39          /* 丢线计数 */
+  40          static unsigned char lost_count = 0;
   41          
-  42          
-  43          /* 速度限制 */
-  44          int limit_speed(int speed)
-  45          {
-  46   1          if (speed > MAX_SPEED)
-  47   1              speed = MAX_SPEED;
-  48   1      
-  49   1          if (speed < 0)
-  50   1              speed = 0;
-  51   1      
-  52   1          return speed;
-  53   1      }
+  42          /* 急弯状态：-1左弯，1右弯，0普通 */
+  43          static int acute_direction = 0;
+  44          
+  45          /* 左右急弯独立计数 */
+  46          static unsigned char left_acute_count = 0;
+  47          static unsigned char right_acute_count = 0;
+  48          
+  49          /* 回中计数 */
+  50          static unsigned char center_count = 0;
+  51          
+  52          /* 是否刚刚重新找到黑线 */
+  53          static unsigned char was_lost = 0;
   54          
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 2   
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 2   
 
   55          
-  56          /* 初始化 */
-  57          void control_init(void)
+  56          /* 限制普通循迹速度 */
+  57          static int limit_speed(int speed)
   58          {
-  59   1          last_error = 0;
-  60   1          last_turn_direction = 0;
-  61   1          lost_count = 0;
-  62   1          was_lost = 0;
-  63   1      }
-  64          
-  65          
-  66          /* 循迹控制 */
-  67          void control_run(void)
-  68          {
-  69   1          unsigned char sensor_value;
-  70   1      
-  71   1          int position;
-  72   1          int error;
-  73   1          int derivative;
-  74   1          int correction;
-  75   1      
-  76   1          int left_speed;
-  77   1          int right_speed;
-  78   1      
-  79   1          /* 读取六路传感器 */
-  80   1          sensor_value = sensor_read();
-  81   1      
-  82   1          /* 计算黑线位置 */
-  83   1          if (!sensor_position(sensor_value, &position))
-  84   1          {
-  85   2              if (lost_count < LOST_CONFIRM_COUNT)
-  86   2                  lost_count++;
-  87   2      
-  88   2              /* 连续丢线后再启动搜索 */
-  89   2              if (lost_count >= LOST_CONFIRM_COUNT)
-  90   2              {
-  91   3                  was_lost = 1;
-  92   3      
-  93   3                  if (last_turn_direction < 0)
-  94   3                  {
-  95   4                      /* 黑线最后在左边，向左搜索 */
-  96   4                      motor_run(SEARCH_INNER, SEARCH_OUTER);
-  97   4                  }
-  98   3                  else if (last_turn_direction > 0)
-  99   3                  {
- 100   4                      /* 黑线最后在右边，向右搜索 */
- 101   4                      motor_run(SEARCH_OUTER, SEARCH_INNER);
- 102   4                  }
- 103   3                  else
- 104   3                  {
- 105   4                      motor_stop();
- 106   4                  }
- 107   3              }
- 108   2      
- 109   2              return;
- 110   2          }
- 111   1      
- 112   1          /* 找回黑线 */
- 113   1          if (lost_count > 0)
- 114   1              was_lost = 1;
- 115   1      
- 116   1          lost_count = 0;
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 3   
+  59   1          if (speed > MAX_SPEED)
+  60   1              speed = MAX_SPEED;
+  61   1      
+  62   1          if (speed < 0)
+  63   1              speed = 0;
+  64   1      
+  65   1          return speed;
+  66   1      }
+  67          
+  68          
+  69          /* 初始化 */
+  70          void control_init(void)
+  71          {
+  72   1          last_error = 0;
+  73   1          last_turn_direction = 0;
+  74   1      
+  75   1          lost_count = 0;
+  76   1          acute_direction = 0;
+  77   1      
+  78   1          left_acute_count = 0;
+  79   1          right_acute_count = 0;
+  80   1      
+  81   1          center_count = 0;
+  82   1          was_lost = 0;
+  83   1      }
+  84          
+  85          
+  86          /* 主循迹控制 */
+  87          void control_run(void)
+  88          {
+  89   1          unsigned char sensor_value;
+  90   1      
+  91   1          int position;
+  92   1          int error;
+  93   1          int derivative;
+  94   1          int correction;
+  95   1      
+  96   1          int left_speed;
+  97   1          int right_speed;
+  98   1      
+  99   1          /* 读取传感器 */
+ 100   1          sensor_value = sensor_read();
+ 101   1      
+ 102   1          /* 计算黑线位置 */
+ 103   1          if (!sensor_position(sensor_value, &position))
+ 104   1          {
+ 105   2              if (lost_count < LOST_CONFIRM_COUNT)
+ 106   2                  lost_count++;
+ 107   2      
+ 108   2              if (lost_count >= LOST_CONFIRM_COUNT)
+ 109   2              {
+ 110   3                  was_lost = 1;
+ 111   3      
+ 112   3                  /* 丢线后退出急弯状态 */
+ 113   3                  acute_direction = 0;
+ 114   3                  left_acute_count = 0;
+ 115   3                  right_acute_count = 0;
+ 116   3                  center_count = 0;
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 3   
 
- 117   1      
- 118   1          /* 记录偏向方向 */
- 119   1          if (position <= -100)
- 120   1          {
- 121   2              last_turn_direction = -1;
- 122   2          }
- 123   1          else if (position >= 100)
- 124   1          {
- 125   2              last_turn_direction = 1;
- 126   2          }
- 127   1      
- 128   1          /* 计算偏差 */
- 129   1          error = position / 100;
- 130   1      
- 131   1          /* 计算微分 */
- 132   1          if (was_lost)
- 133   1          {
- 134   2              derivative = 0;
- 135   2              was_lost = 0;
- 136   2          }
- 137   1          else
- 138   1          {
- 139   2              derivative = error - last_error;
- 140   2          }
+ 117   3      
+ 118   3                  /* 按最后一次方向搜索 */
+ 119   3                  if (last_turn_direction < 0)
+ 120   3                  {
+ 121   4                      motor_run(SEARCH_INNER, SEARCH_OUTER);
+ 122   4                  }
+ 123   3                  else if (last_turn_direction > 0)
+ 124   3                  {
+ 125   4                      motor_run(SEARCH_OUTER, SEARCH_INNER);
+ 126   4                  }
+ 127   3                  else
+ 128   3                  {
+ 129   4                      motor_stop();
+ 130   4                  }
+ 131   3              }
+ 132   2      
+ 133   2              return;
+ 134   2          }
+ 135   1      
+ 136   1          /* 找回黑线 */
+ 137   1          if (lost_count > 0)
+ 138   1              was_lost = 1;
+ 139   1      
+ 140   1          lost_count = 0;
  141   1      
- 142   1          /* 限制微分突变 */
- 143   1          if (derivative > MAX_DERIVATIVE)
- 144   1              derivative = MAX_DERIVATIVE;
- 145   1      
- 146   1          if (derivative < -MAX_DERIVATIVE)
- 147   1              derivative = -MAX_DERIVATIVE;
+ 142   1          /* 记录最后一次偏向方向 */
+ 143   1          if (position <= -100)
+ 144   1              last_turn_direction = -1;
+ 145   1          else if (position >= 100)
+ 146   1              last_turn_direction = 1;
+ 147   1      
  148   1      
  149   1          /*
- 150   1             PD控制
- 151   1      
- 152   1             黑线偏左：
- 153   1             correction为负
- 154   1             左轮减速，右轮加速
- 155   1      
- 156   1             黑线偏右：
- 157   1             correction为正
- 158   1             左轮加速，右轮减速
- 159   1          */
- 160   1          correction = KP * error + KD * derivative;
- 161   1      
- 162   1          /* 限制转向力度 */
- 163   1          if (correction > MAX_CORRECTION)
- 164   1              correction = MAX_CORRECTION;
- 165   1      
- 166   1          if (correction < -MAX_CORRECTION)
- 167   1              correction = -MAX_CORRECTION;
- 168   1      
- 169   1          /* 计算左右轮速度 */
- 170   1          left_speed = BASE_SPEED + correction;
- 171   1          right_speed = BASE_SPEED - correction;
- 172   1      
- 173   1          /* 限制速度 */
- 174   1          left_speed = limit_speed(left_speed);
- 175   1          right_speed = limit_speed(right_speed);
- 176   1      
- 177   1          /* 输出电机 */
- 178   1          motor_run(left_speed, right_speed);
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 4   
+ 150   1           * 第一阶段：判断是否进入急弯
+ 151   1           */
+ 152   1      
+ 153   1          if (acute_direction == 0)
+ 154   1          {
+ 155   2              if (position <= -ACUTE_THRESHOLD)
+ 156   2              {
+ 157   3                  if (left_acute_count < ACUTE_CONFIRM_COUNT)
+ 158   3                      left_acute_count++;
+ 159   3      
+ 160   3                  right_acute_count = 0;
+ 161   3      
+ 162   3                  if (left_acute_count >= ACUTE_CONFIRM_COUNT)
+ 163   3                  {
+ 164   4                      acute_direction = -1;
+ 165   4                      center_count = 0;
+ 166   4                  }
+ 167   3              }
+ 168   2              else if (position >= ACUTE_THRESHOLD)
+ 169   2              {
+ 170   3                  if (right_acute_count < ACUTE_CONFIRM_COUNT)
+ 171   3                      right_acute_count++;
+ 172   3      
+ 173   3                  left_acute_count = 0;
+ 174   3      
+ 175   3                  if (right_acute_count >= ACUTE_CONFIRM_COUNT)
+ 176   3                  {
+ 177   4                      acute_direction = 1;
+ 178   4                      center_count = 0;
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 4   
 
- 179   1      
- 180   1          /* 保存误差 */
- 181   1          last_error = error;
- 182   1      }
+ 179   4                  }
+ 180   3              }
+ 181   2              else
+ 182   2              {
+ 183   3                  left_acute_count = 0;
+ 184   3                  right_acute_count = 0;
+ 185   3              }
+ 186   2          }
+ 187   1      
+ 188   1      
+ 189   1          /*
+ 190   1           * 第二阶段：左急弯
+ 191   1           */
+ 192   1      
+ 193   1          if (acute_direction == -1)
+ 194   1          {
+ 195   2              /* 左轮反转，右轮正转 */
+ 196   2              motor_run(-ACUTE_INNER_SPEED,
+ 197   2                         ACUTE_OUTER_SPEED);
+ 198   2      
+ 199   2              /* 黑线回到中间附近，准备退出 */
+ 200   2              if (position >= -CENTER_THRESHOLD)
+ 201   2              {
+ 202   3                  if (center_count < CENTER_CONFIRM_COUNT)
+ 203   3                      center_count++;
+ 204   3      
+ 205   3                  if (center_count >= CENTER_CONFIRM_COUNT)
+ 206   3                  {
+ 207   4                      acute_direction = 0;
+ 208   4                      center_count = 0;
+ 209   4                      left_acute_count = 0;
+ 210   4                      right_acute_count = 0;
+ 211   4                  }
+ 212   3              }
+ 213   2              else
+ 214   2              {
+ 215   3                  center_count = 0;
+ 216   3              }
+ 217   2      
+ 218   2              last_error = position / 100;
+ 219   2              was_lost = 0;
+ 220   2      
+ 221   2              return;
+ 222   2          }
+ 223   1      
+ 224   1      
+ 225   1          /*
+ 226   1           * 第三阶段：右急弯
+ 227   1           */
+ 228   1      
+ 229   1          if (acute_direction == 1)
+ 230   1          {
+ 231   2              /* 左轮正转，右轮反转 */
+ 232   2              motor_run(ACUTE_OUTER_SPEED,
+ 233   2                        -ACUTE_INNER_SPEED);
+ 234   2      
+ 235   2              /* 黑线回到中间附近，准备退出 */
+ 236   2              if (position <= CENTER_THRESHOLD)
+ 237   2              {
+ 238   3                  if (center_count < CENTER_CONFIRM_COUNT)
+ 239   3                      center_count++;
+ 240   3      
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 5   
+
+ 241   3                  if (center_count >= CENTER_CONFIRM_COUNT)
+ 242   3                  {
+ 243   4                      acute_direction = 0;
+ 244   4                      center_count = 0;
+ 245   4                      left_acute_count = 0;
+ 246   4                      right_acute_count = 0;
+ 247   4                  }
+ 248   3              }
+ 249   2              else
+ 250   2              {
+ 251   3                  center_count = 0;
+ 252   3              }
+ 253   2      
+ 254   2              last_error = position / 100;
+ 255   2              was_lost = 0;
+ 256   2      
+ 257   2              return;
+ 258   2          }
+ 259   1      
+ 260   1      
+ 261   1          /*
+ 262   1           * 第四阶段：普通 PD 循迹
+ 263   1           */
+ 264   1      
+ 265   1          error = position / 100;
+ 266   1      
+ 267   1          if (was_lost)
+ 268   1          {
+ 269   2              derivative = 0;
+ 270   2              was_lost = 0;
+ 271   2          }
+ 272   1          else
+ 273   1          {
+ 274   2              derivative = error - last_error;
+ 275   2          }
+ 276   1      
+ 277   1          /* 限制微分 */
+ 278   1          if (derivative > MAX_DERIVATIVE)
+ 279   1              derivative = MAX_DERIVATIVE;
+ 280   1      
+ 281   1          if (derivative < -MAX_DERIVATIVE)
+ 282   1              derivative = -MAX_DERIVATIVE;
+ 283   1      
+ 284   1          /* PD 计算 */
+ 285   1          correction = KP * error + KD * derivative;
+ 286   1      
+ 287   1          /* 限制修正量 */
+ 288   1          if (correction > MAX_CORRECTION)
+ 289   1              correction = MAX_CORRECTION;
+ 290   1      
+ 291   1          if (correction < -MAX_CORRECTION)
+ 292   1              correction = -MAX_CORRECTION;
+ 293   1      
+ 294   1          /* 计算左右轮速度 */
+ 295   1          left_speed = BASE_SPEED + correction;
+ 296   1          right_speed = BASE_SPEED - correction;
+ 297   1      
+ 298   1          left_speed = limit_speed(left_speed);
+ 299   1          right_speed = limit_speed(right_speed);
+ 300   1      
+ 301   1          motor_run(left_speed, right_speed);
+ 302   1      
+C51 COMPILER V9.54   CONTROL                                                               12/21/2026 18:18:22 PAGE 6   
+
+ 303   1          last_error = error;
+ 304   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    358    ----
+   CODE SIZE        =    620    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =      6       6
+   DATA SIZE        =     11       6
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.

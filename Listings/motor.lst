@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   MOTOR                                                                 12/17/2026 16:00:28 PAGE 1   
+C51 COMPILER V9.54   MOTOR                                                                 12/21/2026 18:19:45 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE MOTOR
@@ -8,97 +8,152 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE motor.c OPTIMIZE(8,SPEED) BROWSE
 
 line level    source
 
-   1          #include <REG52.H>
-   2          #include "motor.h"
-   3          #include "timer.h"
-   4          
-   5          sbit AIN1 = P1^4;
-   6          sbit AIN2 = P1^5;
-   7          sbit BIN1 = P1^2;
-   8          sbit BIN2 = P1^1;
-   9          sbit STBY = P1^3;
-  10          
-  11          #define MAX_SPEED 90
-  12          
-  13          void motor_init(void)
-  14          {
-  15   1          STBY = 0;
-  16   1      
-  17   1          AIN1 = 0;
-  18   1          AIN2 = 0;
-  19   1          BIN1 = 0;
-  20   1          BIN2 = 0;
-  21   1      
-  22   1          pwm_set_duty(0, 0);
-  23   1      
-  24   1          STBY = 1;
-  25   1      }
-  26          
-  27          void motor_left(int speed)
-  28          {
-  29   1          if (speed > MAX_SPEED) speed = MAX_SPEED;
-  30   1          if (speed < 0) speed = 0;
-  31   1      
-  32   1          if (speed == 0)
-  33   1          {
-  34   2              AIN1 = 0;
-  35   2              AIN2 = 0;
-  36   2          }
-  37   1          else
-  38   1          {
-  39   2              AIN1 = 1;
-  40   2              AIN2 = 0;
-  41   2          }
-  42   1      
-  43   1          pwm_set_duty((unsigned char)speed,
-  44   1                       pwm_get_right());
-  45   1      }
-  46          
-  47          void motor_right(int speed)
-  48          {
-  49   1          if (speed > MAX_SPEED) speed = MAX_SPEED;
-  50   1          if (speed < 0) speed = 0;
-  51   1      
-  52   1          if (speed == 0)
-  53   1          {
-  54   2              BIN1 = 0;
-C51 COMPILER V9.54   MOTOR                                                                 12/17/2026 16:00:28 PAGE 2   
+   1          
+   2          #include <REG52.H>
+   3          #include "motor.h"
+   4          #include "timer.h"
+   5          
+   6          sbit AIN1 = P1^4;
+   7          sbit AIN2 = P1^5;
+   8          sbit BIN1 = P1^2;
+   9          sbit BIN2 = P1^1;
+  10          sbit STBY = P1^3;
+  11          
+  12          #define MAX_SPEED 90
+  13          
+  14          void motor_init(void)
+  15          {
+  16   1          STBY = 0;
+  17   1      
+  18   1          pwm_set_duty(0, 0);
+  19   1      
+  20   1          AIN1 = 0;
+  21   1          AIN2 = 0;
+  22   1          BIN1 = 0;
+  23   1          BIN2 = 0;
+  24   1      
+  25   1          STBY = 1;
+  26   1      }
+  27          
+  28          void motor_left(int speed)
+  29          {
+  30   1          unsigned char duty;
+  31   1          unsigned char right_duty;
+  32   1      
+  33   1          if (speed > MAX_SPEED)
+  34   1              speed = MAX_SPEED;
+  35   1      
+  36   1          if (speed < -MAX_SPEED)
+  37   1              speed = -MAX_SPEED;
+  38   1      
+  39   1          right_duty = pwm_get_right();
+  40   1      
+  41   1          if (speed < 0)
+  42   1          {
+  43   2              duty = (unsigned char)(-speed);
+  44   2          }
+  45   1          else
+  46   1          {
+  47   2              duty = (unsigned char)speed;
+  48   2          }
+  49   1      
+  50   1          /* 先关闭左轮PWM */
+  51   1          pwm_set_duty(0, right_duty);
+  52   1      
+  53   1          /* 设置方向 */
+  54   1          if (speed > 0)
+C51 COMPILER V9.54   MOTOR                                                                 12/21/2026 18:19:45 PAGE 2   
 
-  55   2              BIN2 = 0;
-  56   2          }
-  57   1          else
-  58   1          {
-  59   2              BIN1 = 1;
-  60   2              BIN2 = 0;
-  61   2          }
-  62   1      
-  63   1          pwm_set_duty(pwm_get_left(),
-  64   1                       (unsigned char)speed);
-  65   1      }
-  66          
-  67          void motor_run(int left, int right)
-  68          {
-  69   1          motor_left(left);
-  70   1          motor_right(right);
-  71   1      }
-  72          
-  73          void motor_stop(void)
-  74          {
-  75   1          pwm_set_duty(0, 0);
-  76   1      
-  77   1          AIN1 = 0;
-  78   1          AIN2 = 0;
-  79   1          BIN1 = 0;
-  80   1          BIN2 = 0;
-  81   1      }
+  55   1          {
+  56   2              AIN1 = 1;
+  57   2              AIN2 = 0;
+  58   2          }
+  59   1          else if (speed < 0)
+  60   1          {
+  61   2              AIN1 = 0;
+  62   2              AIN2 = 1;
+  63   2          }
+  64   1          else
+  65   1          {
+  66   2              AIN1 = 0;
+  67   2              AIN2 = 0;
+  68   2          }
+  69   1      
+  70   1          /* 恢复目标PWM */
+  71   1          pwm_set_duty(duty, right_duty);
+  72   1      }
+  73          
+  74          void motor_right(int speed)
+  75          {
+  76   1          unsigned char duty;
+  77   1          unsigned char left_duty;
+  78   1      
+  79   1          if (speed > MAX_SPEED)
+  80   1              speed = MAX_SPEED;
+  81   1      
+  82   1          if (speed < -MAX_SPEED)
+  83   1              speed = -MAX_SPEED;
+  84   1      
+  85   1          left_duty = pwm_get_left();
+  86   1      
+  87   1          if (speed < 0)
+  88   1          {
+  89   2              duty = (unsigned char)(-speed);
+  90   2          }
+  91   1          else
+  92   1          {
+  93   2              duty = (unsigned char)speed;
+  94   2          }
+  95   1      
+  96   1          /* 先关闭右轮PWM */
+  97   1          pwm_set_duty(left_duty, 0);
+  98   1      
+  99   1          /* 设置方向 */
+ 100   1          if (speed > 0)
+ 101   1          {
+ 102   2              BIN1 = 1;
+ 103   2              BIN2 = 0;
+ 104   2          }
+ 105   1          else if (speed < 0)
+ 106   1          {
+ 107   2              BIN1 = 0;
+ 108   2              BIN2 = 1;
+ 109   2          }
+ 110   1          else
+ 111   1          {
+ 112   2              BIN1 = 0;
+ 113   2              BIN2 = 0;
+ 114   2          }
+ 115   1      
+ 116   1          /* 恢复目标PWM */
+C51 COMPILER V9.54   MOTOR                                                                 12/21/2026 18:19:45 PAGE 3   
+
+ 117   1          pwm_set_duty(left_duty, duty);
+ 118   1      }
+ 119          
+ 120          void motor_run(int left, int right)
+ 121          {
+ 122   1          motor_left(left);
+ 123   1          motor_right(right);
+ 124   1      }
+ 125          
+ 126          void motor_stop(void)
+ 127          {
+ 128   1          pwm_set_duty(0, 0);
+ 129   1      
+ 130   1          AIN1 = 0;
+ 131   1          AIN2 = 0;
+ 132   1          BIN1 = 0;
+ 133   1          BIN2 = 0;
+ 134   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    172    ----
+   CODE SIZE        =    286    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =   ----       6
+   DATA SIZE        =   ----      10
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.
