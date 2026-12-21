@@ -1,4 +1,4 @@
-BL51 BANKED LINKER/LOCATER V6.22                                                        12/18/2026  17:39:05  PAGE 1
+BL51 BANKED LINKER/LOCATER V6.22                                                        12/21/2026  17:58:48  PAGE 1
 
 
 BL51 BANKED LINKER/LOCATER V6.22, INVOKED BY:
@@ -59,7 +59,7 @@ LINK MAP OF MODULE:  .\Objects\Project (MAIN)
             CODE    04B2H     0020H     UNIT         ?PR?_DELAY_KEY?KEY
             CODE    04D2H     001BH     UNIT         ?PR?_LIMIT_SPEED?CONTROL
             CODE    04EDH     001BH     UNIT         ?PR?KEY_PRESSED?KEY
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 2
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 2
 
 
             CODE    0508H     001BH     UNIT         ?PR?_MAJORITY_FILTER?SENSOR
@@ -119,7 +119,7 @@ SEGMENT                               DATA_GROUP
 
 ?PR?_MOTOR_RUN?MOTOR                000EH    0002H
   +--> ?PR?_MOTOR_LEFT?MOTOR
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 3
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 3
 
 
   +--> ?PR?_MOTOR_RIGHT?MOTOR
@@ -179,7 +179,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0471H         LINE#         30
   C:0473H         LINE#         32
   C:0476H         LINE#         33
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 4
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 4
 
 
   C:047BH         LINE#         35
@@ -239,7 +239,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:03D6H         LINE#         39
   C:03D8H         LINE#         40
   C:03DAH         LINE#         41
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 5
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 5
 
 
   C:03DAH         LINE#         43
@@ -299,7 +299,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   B:00A8H.1       PUBLIC        ET0
   D:0021H         PUBLIC        right_duty
   D:008CH         PUBLIC        TH0
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 6
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 6
 
 
   D:008AH         PUBLIC        TL0
@@ -359,7 +359,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   -------         ENDMOD        TIMER
 
   -------         MODULE        CONTROL
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 7
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 7
 
 
   C:0000H         SYMBOL        _ICE_DUMMY_
@@ -419,7 +419,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:004EH         LINE#         101
   C:0059H         LINE#         102
   C:0059H         LINE#         104
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 8
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 8
 
 
   C:0059H         LINE#         105
@@ -479,7 +479,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:05B0H         PUBLIC        key_init
   D:00C8H         PUBLIC        T2CON
   D:00D0H         PUBLIC        PSW
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 9
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 9
 
 
   -------         PROC          KEY_INIT
@@ -539,7 +539,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0508H         PUBLIC        _majority_filter
   D:00C8H         PUBLIC        T2CON
   C:01F5H         PUBLIC        _sensor_position
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 10
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 10
 
 
   D:00D0H         PUBLIC        PSW
@@ -547,25 +547,25 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   -------         DO            
   D:0007H         SYMBOL        i
   -------         ENDDO         
-  C:05A3H         LINE#         148
-  C:05A3H         LINE#         149
-  C:05A3H         LINE#         152
-  C:05A6H         LINE#         154
-  C:05A6H         LINE#         155
-  C:05A6H         LINE#         156
-  C:05AFH         LINE#         157
-  C:05AFH         LINE#         158
+  C:05A3H         LINE#         24
+  C:05A3H         LINE#         25
+  C:05A3H         LINE#         28
+  C:05A6H         LINE#         30
+  C:05A6H         LINE#         31
+  C:05A6H         LINE#         32
+  C:05AFH         LINE#         33
+  C:05AFH         LINE#         34
   -------         ENDPROC       SENSOR_INIT
   -------         PROC          _MAJORITY_FILTER
   D:0007H         SYMBOL        h
-  C:0508H         LINE#         161
-  C:0508H         LINE#         162
-  C:0508H         LINE#         163
-  C:051DH         LINE#         166
-  C:051DH         LINE#         167
-  C:0520H         LINE#         168
-  C:0520H         LINE#         170
-  C:0522H         LINE#         171
+  C:0508H         LINE#         37
+  C:0508H         LINE#         38
+  C:0508H         LINE#         39
+  C:051DH         LINE#         42
+  C:051DH         LINE#         43
+  C:0520H         LINE#         44
+  C:0520H         LINE#         46
+  C:0522H         LINE#         47
   -------         ENDPROC       _MAJORITY_FILTER
   -------         PROC          SENSOR_READ
   -------         DO            
@@ -573,80 +573,80 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   D:000FH         SYMBOL        value
   D:0010H         SYMBOL        i
   -------         ENDDO         
-  C:031BH         LINE#         174
-  C:031BH         LINE#         175
-  C:031BH         LINE#         177
-  C:031EH         LINE#         180
-  C:0320H         LINE#         183
-  C:0326H         LINE#         184
-  C:032CH         LINE#         185
-  C:0332H         LINE#         186
-  C:0338H         LINE#         187
-  C:033EH         LINE#         188
-  C:0344H         LINE#         191
-  C:0347H         LINE#         192
-  C:0347H         LINE#         193
-  C:0355H         LINE#         195
-  C:036BH         LINE#         196
-  C:0374H         LINE#         198
-  C:037DH         LINE#         201
-  C:038AH         LINE#         202
-  C:0399H         LINE#         203
-  C:03A2H         LINE#         205
-  C:03A4H         LINE#         206
+  C:031BH         LINE#         50
+  C:031BH         LINE#         51
+  C:031BH         LINE#         53
+  C:031EH         LINE#         56
+  C:0320H         LINE#         59
+  C:0326H         LINE#         60
+  C:032CH         LINE#         61
+  C:0332H         LINE#         62
+  C:0338H         LINE#         63
+  C:033EH         LINE#         64
+  C:0344H         LINE#         67
+  C:0347H         LINE#         68
+  C:0347H         LINE#         69
+  C:0355H         LINE#         71
+  C:036BH         LINE#         72
+  C:0374H         LINE#         74
+  C:037DH         LINE#         77
+  C:038AH         LINE#         78
+  C:0399H         LINE#         79
+  C:03A2H         LINE#         81
+  C:03A4H         LINE#         82
   -------         ENDPROC       SENSOR_READ
   -------         PROC          _SENSOR_POSITION
   D:0007H         SYMBOL        sensor_value
   D:000EH         SYMBOL        position
   -------         DO            
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 11
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 11
 
 
   D:0011H         SYMBOL        sum
   D:0006H         SYMBOL        count
   -------         ENDDO         
-  C:01F5H         LINE#         213
-  C:01FBH         LINE#         214
-  C:01FBH         LINE#         215
-  C:0200H         LINE#         216
-  C:0201H         LINE#         218
-  C:0205H         LINE#         219
-  C:0205H         LINE#         220
-  C:0211H         LINE#         221
-  C:0212H         LINE#         222
-  C:0212H         LINE#         224
-  C:0216H         LINE#         225
-  C:0216H         LINE#         226
-  C:0222H         LINE#         227
-  C:0223H         LINE#         228
-  C:0223H         LINE#         230
-  C:0227H         LINE#         231
-  C:0227H         LINE#         232
-  C:0233H         LINE#         233
-  C:0234H         LINE#         234
-  C:0234H         LINE#         236
-  C:0238H         LINE#         237
-  C:0238H         LINE#         238
-  C:0243H         LINE#         239
-  C:0244H         LINE#         240
-  C:0244H         LINE#         242
-  C:0248H         LINE#         243
-  C:0248H         LINE#         244
-  C:0254H         LINE#         245
-  C:0255H         LINE#         246
-  C:0255H         LINE#         248
-  C:0259H         LINE#         249
-  C:0259H         LINE#         250
-  C:0265H         LINE#         251
-  C:0266H         LINE#         252
-  C:0266H         LINE#         254
-  C:0269H         LINE#         255
-  C:0269H         LINE#         256
-  C:0274H         LINE#         257
-  C:0276H         LINE#         258
-  C:0276H         LINE#         260
-  C:028DH         LINE#         262
-  C:028EH         LINE#         263
+  C:01F5H         LINE#         89
+  C:01FBH         LINE#         90
+  C:01FBH         LINE#         91
+  C:0200H         LINE#         92
+  C:0201H         LINE#         94
+  C:0205H         LINE#         95
+  C:0205H         LINE#         96
+  C:0211H         LINE#         97
+  C:0212H         LINE#         98
+  C:0212H         LINE#         100
+  C:0216H         LINE#         101
+  C:0216H         LINE#         102
+  C:0222H         LINE#         103
+  C:0223H         LINE#         104
+  C:0223H         LINE#         106
+  C:0227H         LINE#         107
+  C:0227H         LINE#         108
+  C:0233H         LINE#         109
+  C:0234H         LINE#         110
+  C:0234H         LINE#         112
+  C:0238H         LINE#         113
+  C:0238H         LINE#         114
+  C:0243H         LINE#         115
+  C:0244H         LINE#         116
+  C:0244H         LINE#         118
+  C:0248H         LINE#         119
+  C:0248H         LINE#         120
+  C:0254H         LINE#         121
+  C:0255H         LINE#         122
+  C:0255H         LINE#         124
+  C:0259H         LINE#         125
+  C:0259H         LINE#         126
+  C:0265H         LINE#         127
+  C:0266H         LINE#         128
+  C:0266H         LINE#         130
+  C:0269H         LINE#         131
+  C:0269H         LINE#         132
+  C:0274H         LINE#         133
+  C:0276H         LINE#         134
+  C:0276H         LINE#         136
+  C:028DH         LINE#         138
+  C:028EH         LINE#         139
   -------         ENDPROC       _SENSOR_POSITION
   -------         ENDMOD        SENSOR
 
@@ -659,7 +659,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   -------         ENDMOD        ?C?ISTPTR
 
   -------         MODULE        ?C?UIDIV
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/18/2026  17:39:05  PAGE 12
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/21/2026  17:58:48  PAGE 12
 
 
   C:01A0H         PUBLIC        ?C?UIDIV
