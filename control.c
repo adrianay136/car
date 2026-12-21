@@ -21,7 +21,7 @@
 #define SEARCH_OUTER 35
 
 /* 连续丢线确认次数 */
-#define LOST_CONFIRM_COUNT 3
+#define LOST_CONFIRM_COUNT 2
 
 /* 上一次误差 */
 static int last_error = 0;
@@ -116,11 +116,11 @@ void control_run(void)
     lost_count = 0;
 
     /* 记录偏向方向 */
-    if (position < -100)
+    if (position <= -100)
     {
         last_turn_direction = -1;
     }
-    else if (position > 100)
+    else if (position >= 100)
     {
         last_turn_direction = 1;
     }

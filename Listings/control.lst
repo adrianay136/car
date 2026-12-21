@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:28:14 PAGE 1   
+C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
@@ -31,7 +31,7 @@ line level    source
   21          #define SEARCH_OUTER 35
   22          
   23          /* 连续丢线确认次数 */
-  24          #define LOST_CONFIRM_COUNT 3
+  24          #define LOST_CONFIRM_COUNT 2
   25          
   26          /* 上一次误差 */
   27          static int last_error = 0;
@@ -62,7 +62,7 @@ line level    source
   52   1          return speed;
   53   1      }
   54          
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:28:14 PAGE 2   
+C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 2   
 
   55          
   56          /* 初始化 */
@@ -126,15 +126,15 @@ line level    source
  114   1              was_lost = 1;
  115   1      
  116   1          lost_count = 0;
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:28:14 PAGE 3   
+C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 3   
 
  117   1      
  118   1          /* 记录偏向方向 */
- 119   1          if (position < -100)
+ 119   1          if (position <= -100)
  120   1          {
  121   2              last_turn_direction = -1;
  122   2          }
- 123   1          else if (position > 100)
+ 123   1          else if (position >= 100)
  124   1          {
  125   2              last_turn_direction = 1;
  126   2          }
@@ -190,7 +190,7 @@ line level    source
  176   1      
  177   1          /* 输出电机 */
  178   1          motor_run(left_speed, right_speed);
-C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:28:14 PAGE 4   
+C51 COMPILER V9.54   CONTROL                                                               12/18/2026 17:39:05 PAGE 4   
 
  179   1      
  180   1          /* 保存误差 */
