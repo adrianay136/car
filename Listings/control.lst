@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:26:31 PAGE 1   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
@@ -10,29 +10,365 @@ line level    source
 
    1          
    2          #include "control.h"
-   3          #include "motor.h"
-   4          
-   5          /* 电机测试速度：PWM 25 / 90 */
-   6          #define TEST_SPEED 25
+   3          #include "sensor.h"
+   4          #include "motor.h"
+   5          
+   6          /* ================= 基础速度 ================= */
    7          
-   8          void control_init(void)
-   9          {
-  10   1          motor_stop();
-  11   1      }
-  12          
-  13          void control_run(void)
-  14          {
-  15   1          /* 左右轮使用完全相同的正向速度 */
-  16   1          motor_run(TEST_SPEED, TEST_SPEED);
-  17   1      }
+   8          #define BASE_SPEED          17
+   9          #define MIN_SPEED            5
+  10          #define MAX_SPEED           32
+  11          
+  12          /* ================= PD 控制 ================= */
+  13          
+  14          #define KP                   5
+  15          #define KD                   4
+  16          #define MAX_CORRECTION      16
+  17          
+  18          /* ================= 平滑控制 ================= */
+  19          
+  20          #define FILTER_OLD_WEIGHT    1
+  21          #define FILTER_NEW_WEIGHT    2
+  22          #define MOTOR_SLEW           3
+  23          
+  24          /* ================= 转弯降速 ================= */
+  25          
+  26          #define NORMAL_LIMIT       100
+  27          #define CURVE_LIMIT        250
+  28          #define SHARP_LIMIT        400
+  29          
+  30          #define CURVE_SPEED         15
+  31          #define SHARP_SPEED         13
+  32          #define EXTREME_SPEED       12
+  33          
+  34          /* ================= 丢线搜索 ================= */
+  35          
+  36          #define LOST_CONFIRM         3
+  37          #define SEARCH_STRAIGHT     10
+  38          #define SEARCH_SWITCH      50
+  39          
+  40          #define SEARCH_INNER         8
+  41          #define SEARCH_OUTER        23
+  42          
+  43          /* ================= 全局状态 ================= */
+  44          
+  45          static int filtered_position = 0;
+  46          static int previous_position = 0;
+  47          static int last_position = 0;
+  48          
+  49          static int current_left_speed = BASE_SPEED;
+  50          static int current_right_speed = BASE_SPEED;
+  51          
+  52          static int applied_correction = 0;
+  53          
+  54          static signed char last_direction = 0;
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 2   
+
+  55          
+  56          static unsigned char filter_ready = 0;
+  57          static unsigned char lost_count = 0;
+  58          static unsigned char search_count = 0;
+  59          static unsigned char search_reverse = 0;
+  60          
+  61          
+  62          /* ================= 数值绝对值 ================= */
+  63          
+  64          static int abs_value(int value)
+  65          {
+  66   1          if (value < 0)
+  67   1              return -value;
+  68   1      
+  69   1          return value;
+  70   1      }
+  71          
+  72          
+  73          /* ================= 速度平滑 ================= */
+  74          
+  75          static int slew_toward(int current, int target, int step)
+  76          {
+  77   1          if (target > current + step)
+  78   1              return current + step;
+  79   1      
+  80   1          if (target < current - step)
+  81   1              return current - step;
+  82   1      
+  83   1          return target;
+  84   1      }
+  85          
+  86          
+  87          /* ================= 限制纠偏幅度 ================= */
+  88          
+  89          static int limit_correction(int value)
+  90          {
+  91   1          if (value > MAX_CORRECTION)
+  92   1              value = MAX_CORRECTION;
+  93   1      
+  94   1          if (value < -MAX_CORRECTION)
+  95   1              value = -MAX_CORRECTION;
+  96   1      
+  97   1          return value;
+  98   1      }
+  99          
+ 100          
+ 101          /* ================= 初始化 ================= */
+ 102          
+ 103          void control_init(void)
+ 104          {
+ 105   1          filtered_position = 0;
+ 106   1          previous_position = 0;
+ 107   1          last_position = 0;
+ 108   1      
+ 109   1          current_left_speed = BASE_SPEED;
+ 110   1          current_right_speed = BASE_SPEED;
+ 111   1      
+ 112   1          applied_correction = 0;
+ 113   1      
+ 114   1          last_direction = 0;
+ 115   1      
+ 116   1          filter_ready = 0;
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 3   
+
+ 117   1          lost_count = 0;
+ 118   1          search_count = 0;
+ 119   1          search_reverse = 0;
+ 120   1      }
+ 121          
+ 122          
+ 123          /* ================= 主控制函数 ================= */
+ 124          
+ 125          void control_run(void)
+ 126          {
+ 127   1          unsigned char sensor_value;
+ 128   1      
+ 129   1          int position;
+ 130   1          int abs_position;
+ 131   1          int derivative;
+ 132   1      
+ 133   1          int target_correction;
+ 134   1          int base_speed;
+ 135   1      
+ 136   1          int left_target;
+ 137   1          int right_target;
+ 138   1      
+ 139   1          int direction;
+ 140   1      
+ 141   1          sensor_value = sensor_read();
+ 142   1      
+ 143   1          /* ==========================================
+ 144   1             一、丢线处理
+ 145   1             ========================================== */
+ 146   1      
+ 147   1          if (!sensor_position(sensor_value, &position))
+ 148   1          {
+ 149   2              if (lost_count < 255)
+ 150   2                  lost_count++;
+ 151   2      
+ 152   2              /* 短暂丢线：暂时保持当前速度 */
+ 153   2              if (lost_count < LOST_CONFIRM)
+ 154   2              {
+ 155   3                  motor_run(current_left_speed,
+ 156   3                            current_right_speed);
+ 157   3                  return;
+ 158   3              }
+ 159   2      
+ 160   2              /* 先短暂向前寻找 */
+ 161   2              if (lost_count <= LOST_CONFIRM + SEARCH_STRAIGHT)
+ 162   2              {
+ 163   3                  left_target = SEARCH_INNER;
+ 164   3                  right_target = SEARCH_INNER;
+ 165   3              }
+ 166   2              else
+ 167   2              {
+ 168   3                  /* 依据最后一次偏差决定搜索方向 */
+ 169   3                  direction = last_direction;
+ 170   3      
+ 171   3                  if (direction == 0)
+ 172   3                      direction = -1;
+ 173   3      
+ 174   3                  /* 定期切换搜索方向 */
+ 175   3                  search_count++;
+ 176   3      
+ 177   3                  if (search_count >= SEARCH_SWITCH)
+ 178   3                  {
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 4   
+
+ 179   4                      search_count = 0;
+ 180   4                      search_reverse = !search_reverse;
+ 181   4                  }
+ 182   3      
+ 183   3                  if (search_reverse)
+ 184   3                      direction = -direction;
+ 185   3      
+ 186   3                  if (direction < 0)
+ 187   3                  {
+ 188   4                      /* 左转搜索 */
+ 189   4                      left_target = SEARCH_INNER;
+ 190   4                      right_target = SEARCH_OUTER;
+ 191   4                  }
+ 192   3                  else
+ 193   3                  {
+ 194   4                      /* 右转搜索 */
+ 195   4                      left_target = SEARCH_OUTER;
+ 196   4                      right_target = SEARCH_INNER;
+ 197   4                  }
+ 198   3              }
+ 199   2      
+ 200   2              current_left_speed =
+ 201   2                  slew_toward(current_left_speed,
+ 202   2                              left_target,
+ 203   2                              MOTOR_SLEW);
+ 204   2      
+ 205   2              current_right_speed =
+ 206   2                  slew_toward(current_right_speed,
+ 207   2                              right_target,
+ 208   2                              MOTOR_SLEW);
+ 209   2      
+ 210   2              motor_run(current_left_speed,
+ 211   2                        current_right_speed);
+ 212   2      
+ 213   2              return;
+ 214   2          }
+ 215   1      
+ 216   1          /* ==========================================
+ 217   1             二、重新检测到黑线
+ 218   1             ========================================== */
+ 219   1      
+ 220   1          lost_count = 0;
+ 221   1          search_count = 0;
+ 222   1          search_reverse = 0;
+ 223   1      
+ 224   1          /* 第一次检测或重新找回黑线时重置滤波 */
+ 225   1          if (!filter_ready)
+ 226   1          {
+ 227   2              filtered_position = position;
+ 228   2              previous_position = position;
+ 229   2      
+ 230   2              derivative = 0;
+ 231   2      
+ 232   2              filter_ready = 1;
+ 233   2          }
+ 234   1          else
+ 235   1          {
+ 236   2              previous_position = filtered_position;
+ 237   2      
+ 238   2              filtered_position =
+ 239   2                  (filtered_position * FILTER_OLD_WEIGHT +
+ 240   2                   position * FILTER_NEW_WEIGHT) /
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 5   
+
+ 241   2                  (FILTER_OLD_WEIGHT + FILTER_NEW_WEIGHT);
+ 242   2      
+ 243   2              derivative =
+ 244   2                  filtered_position - previous_position;
+ 245   2          }
+ 246   1      
+ 247   1          last_position = filtered_position;
+ 248   1      
+ 249   1          abs_position = abs_value(filtered_position);
+ 250   1      
+ 251   1          /* ==========================================
+ 252   1             三、记录最后偏向
+ 253   1             ========================================== */
+ 254   1      
+ 255   1          if (filtered_position < -60)
+ 256   1          {
+ 257   2              last_direction = -1;
+ 258   2          }
+ 259   1          else if (filtered_position > 60)
+ 260   1          {
+ 261   2              last_direction = 1;
+ 262   2          }
+ 263   1      
+ 264   1          /* ==========================================
+ 265   1             四、根据弯道大小降低基础速度
+ 266   1             ========================================== */
+ 267   1      
+ 268   1          if (abs_position <= NORMAL_LIMIT)
+ 269   1          {
+ 270   2              base_speed = BASE_SPEED;
+ 271   2          }
+ 272   1          else if (abs_position <= CURVE_LIMIT)
+ 273   1          {
+ 274   2              base_speed = CURVE_SPEED;
+ 275   2          }
+ 276   1          else if (abs_position <= SHARP_LIMIT)
+ 277   1          {
+ 278   2              base_speed = SHARP_SPEED;
+ 279   2          }
+ 280   1          else
+ 281   1          {
+ 282   2              base_speed = EXTREME_SPEED;
+ 283   2          }
+ 284   1      
+ 285   1          /* ==========================================
+ 286   1             五、PD 计算
+ 287   1             ========================================== */
+ 288   1      
+ 289   1          target_correction =
+ 290   1              (filtered_position * KP +
+ 291   1               derivative * KD) / 100;
+ 292   1      
+ 293   1          /* 中心附近减少不必要的小幅摆动 */
+ 294   1          if (abs_position <= 25)
+ 295   1          {
+ 296   2              target_correction = 0;
+ 297   2          }
+ 298   1      
+ 299   1          target_correction =
+ 300   1              limit_correction(target_correction);
+ 301   1      
+ 302   1          applied_correction = target_correction;
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:41:41 PAGE 6   
+
+ 303   1      
+ 304   1          /* ==========================================
+ 305   1             六、左右轮差速
+ 306   1             ========================================== */
+ 307   1      
+ 308   1          left_target =
+ 309   1              base_speed + applied_correction;
+ 310   1      
+ 311   1          right_target =
+ 312   1              base_speed - applied_correction;
+ 313   1      
+ 314   1          /* 允许内轮明显减速，但不主动反转 */
+ 315   1          if (left_target < MIN_SPEED)
+ 316   1              left_target = MIN_SPEED;
+ 317   1      
+ 318   1          if (right_target < MIN_SPEED)
+ 319   1              right_target = MIN_SPEED;
+ 320   1      
+ 321   1          if (left_target > MAX_SPEED)
+ 322   1              left_target = MAX_SPEED;
+ 323   1      
+ 324   1          if (right_target > MAX_SPEED)
+ 325   1              right_target = MAX_SPEED;
+ 326   1      
+ 327   1          /* ==========================================
+ 328   1             七、电机输出
+ 329   1             ========================================== */
+ 330   1      
+ 331   1          current_left_speed =
+ 332   1              slew_toward(current_left_speed,
+ 333   1                          left_target,
+ 334   1                          MOTOR_SLEW);
+ 335   1      
+ 336   1          current_right_speed =
+ 337   1              slew_toward(current_right_speed,
+ 338   1                          right_target,
+ 339   1                          MOTOR_SLEW);
+ 340   1      
+ 341   1          motor_run(current_left_speed,
+ 342   1                    current_right_speed);
+ 343   1      }
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =     14    ----
+   CODE SIZE        =    683    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
    PDATA SIZE       =   ----    ----
-   DATA SIZE        =   ----    ----
+   DATA SIZE        =     17      10
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----
 END OF MODULE INFORMATION.
