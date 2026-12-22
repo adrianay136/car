@@ -1,4 +1,4 @@
-BL51 BANKED LINKER/LOCATER V6.22                                                        12/22/2026  13:54:25  PAGE 1
+BL51 BANKED LINKER/LOCATER V6.22                                                        12/22/2026  14:01:00  PAGE 1
 
 
 BL51 BANKED LINKER/LOCATER V6.22, INVOKED BY:
@@ -59,7 +59,7 @@ LINK MAP OF MODULE:  .\Objects\Project (MAIN)
             CODE    062BH     0022H     UNIT         ?PR?CONTROL_INIT?CONTROL
             CODE    064DH     0020H     UNIT         ?PR?_DELAY_MS?MAIN
             CODE    066DH     0020H     UNIT         ?PR?_DELAY_KEY?KEY
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 2
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 2
 
 
             CODE    068DH     001FH     UNIT         ?PR?_LIMIT_CORRECTION?CONTROL
@@ -119,7 +119,7 @@ SEGMENT                                 DATA_GROUP
 
 ?PR?_MOTOR_RUN?MOTOR                  0027H    0002H
   +--> ?PR?_MOTOR_LEFT?MOTOR
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 3
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 3
 
 
   +--> ?PR?_MOTOR_RIGHT?MOTOR
@@ -179,7 +179,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:05D9H         LINE#         30
   C:05DBH         LINE#         32
   C:05DEH         LINE#         33
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 4
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 4
 
 
   C:05E3H         LINE#         35
@@ -239,7 +239,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:048FH         LINE#         39
   C:0494H         LINE#         41
   C:049DH         LINE#         42
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 5
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 5
 
 
   C:049DH         LINE#         43
@@ -299,7 +299,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0548H         LINE#         112
   C:054AH         LINE#         113
   C:054CH         LINE#         114
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 6
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 6
 
 
   C:054CH         LINE#         117
@@ -359,7 +359,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:06EAH         LINE#         20
   C:06F2H         LINE#         22
   C:06F4H         LINE#         23
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 7
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 7
 
 
   C:06F6H         LINE#         24
@@ -419,7 +419,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   D:0015H         SYMBOL        search_phase_count
   D:0016H         SYMBOL        line_was_lost
   -------         PROC          _SLEW_TOWARD
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 8
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 8
 
 
   D:0082H         SYMBOL        current
@@ -479,7 +479,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0011H         LINE#         130
   C:001FH         LINE#         131
   C:001FH         LINE#         132
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 9
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 9
 
 
   C:0023H         LINE#         133
@@ -539,7 +539,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:00F2H         LINE#         241
   C:00F4H         LINE#         242
   C:00F6H         LINE#         244
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 10
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 10
 
 
   C:00F6H         LINE#         246
@@ -599,7 +599,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   D:00B0H         PUBLIC        P3
   D:00A8H         PUBLIC        IE
   D:00B8H         PUBLIC        IP
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 11
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 11
 
 
   C:06ACH         PUBLIC        key_pressed
@@ -659,7 +659,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   B:00A0H.5       PUBLIC        S5
   D:00A8H         PUBLIC        IE
   D:0017H         SYMBOL        history
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 12
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 12
 
 
   D:00B8H         PUBLIC        IP
@@ -719,7 +719,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   C:0434H         LINE#         74
   C:043DH         LINE#         77
   C:044AH         LINE#         78
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 13
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 13
 
 
   C:0459H         LINE#         79
@@ -779,7 +779,7 @@ SYMBOL TABLE OF MODULE:  .\Objects\Project (MAIN)
   -------         ENDMOD        SENSOR
 
   -------         MODULE        ?C?SIDIV
-BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  13:54:25  PAGE 14
+BL51 BANKED LINKER/LOCATER V6.22                                                      12/22/2026  14:01:00  PAGE 14
 
 
   C:020BH         PUBLIC        ?C?SIDIV

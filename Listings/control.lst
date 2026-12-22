@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 1   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE CONTROL
@@ -62,7 +62,7 @@ line level    source
   52          static unsigned char search_reverse = 0;
   53          static unsigned char center_count = 0;
   54          
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 2   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 2   
 
   55          
   56          /* ===== 平滑改变数值 ===== */
@@ -126,7 +126,7 @@ line level    source
  114   1          int position;
  115   1          int abs_position;
  116   1          int target_correction;
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 3   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 3   
 
  117   1          int direction;
  118   1      
@@ -190,7 +190,7 @@ line level    source
  176   3                      direction = -1;
  177   3      
  178   3                  if (search_reverse)
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 4   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 4   
 
  179   3                      direction = -direction;
  180   3      
@@ -254,7 +254,7 @@ line level    source
  238   2              current_right_speed = BASE_SPEED;
  239   2      
  240   2              filter_initialized = 1;
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 5   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 5   
 
  241   2              line_was_lost = 0;
  242   2          }
@@ -318,7 +318,7 @@ line level    source
  300   1      
  301   1          /* ===== 限制纠偏变化 ===== */
  302   1      
-C51 COMPILER V9.54   CONTROL                                                               12/22/2026 13:54:25 PAGE 6   
+C51 COMPILER V9.54   CONTROL                                                               12/22/2026 14:01:00 PAGE 6   
 
  303   1          applied_correction =
  304   1              slew_toward(
