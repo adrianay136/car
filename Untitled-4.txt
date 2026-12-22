@@ -1,0 +1,39 @@
+#include<stdio.h>
+int main()
+{
+    int H,S,MH,N,HEAL_COST,HEAL_AMOUNT,E_ATK,E_SILK,E_SHARD;
+    scanf("%d\n%d\n%d\n%d",&H,&S,&MH,&N);
+    scanf("%d\n%d\n%d\n%d\n%d",&HEAL_COST,&HEAL_AMOUNT,&E_ATK,&E_SILK,&E_SHARD);
+    for(int i=0;i<N;i++)
+    {
+        while(H>E_ATK)
+        {
+            if(H<=E_ATK)
+            {
+                if(S>=HEAL_COST)
+                {
+                    S=S-HEAL_COST;
+                    H+=HEAL_AMOUNT;
+                    if(H>MH)
+                    {
+                        H=MH;
+                    }
+                }
+                else
+                {
+                    printf("defeat\n%d",i);
+                    break;
+                }
+            }
+            else
+            {
+                H-=E_ATK;
+                S+=E_SILK;
+                E_SHARD+=E_SHARD;
+                printf("victory\n%d %d\n%d",H,S,E_SHARD);
+            }
+            scanf("%d\n%d\n%d\n",&E_ATK,&E_SILK,&E_SHARD);
+        }
+    }
+
+}

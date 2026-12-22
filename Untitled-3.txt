@@ -1,0 +1,20 @@
+#include<stdio.h>
+struct student
+{
+    char name[20];
+    int score;
+};
+
+int main()
+{
+    struct student s[5];
+    int i,n;
+		scanf("%d\n%s%d",&n,&s[i].name,&s[i].score);
+        for(i=0;i<5;i++)
+        {
+            if(s[i].score>s[i+1].score)
+
+            printf("%s %d",s[i].name,s[i].score);
+        }   
+    return 0;
+}
