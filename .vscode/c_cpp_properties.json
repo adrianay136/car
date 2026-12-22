@@ -4,7 +4,7 @@
             "name": "Target 1",
             "includePath": [
                 "C:\\Keil_v5\\C51\\INC",
-                "c:\\Users\\FJX\\Desktop\\car"
+                "c:\\Users\\FJX\\Desktop\\car_fixed"
             ],
             "defines": [
                 "__C51__",

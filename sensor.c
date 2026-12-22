@@ -20,6 +20,9 @@ sbit S5 = P2^5;
  */
 static unsigned char history[6];
 
+/* 上电后的采样计数，前两拍直接透传原始值 */
+static unsigned char sample_count = 0;
+
 /* 初始化 */
 void sensor_init(void)
 {
@@ -31,10 +34,12 @@ void sensor_init(void)
     {
         history[i] = 0;
     }
+
+    sample_count = 0;
 }
 
 /* 判断三次采样是否至少两次为黑线 */
-unsigned char majority_filter(unsigned char h)
+static unsigned char majority_filter(unsigned char h)
 {
     if (((h & 0x03) == 0x03) ||
         ((h & 0x05) == 0x05) ||
@@ -63,6 +68,9 @@ unsigned char sensor_read(void)
     if (S4 == BLACK_LEVEL) raw |= 0x10;
     if (S5 == BLACK_LEVEL) raw |= 0x20;
 
+    if (sample_count < 3)
+        sample_count++;
+
     /* 每一路独立更新历史记录 */
     for (i = 0; i < 6; i++)
     {
@@ -73,9 +81,17 @@ unsigned char sensor_read(void)
 
         history[i] &= 0x07;
 
-        /* 多数表决 */
-        if (majority_filter(history[i]))
+        if (sample_count < 3)
+        {
+            /* 前两拍直接透传，避免多数表决恒输出0 */
+            if (raw & (1 << i))
+                value |= (1 << i);
+        }
+        else if (majority_filter(history[i]))
+        {
+            /* 多数表决 */
             value |= (1 << i);
+        }
     }
 
     return value;

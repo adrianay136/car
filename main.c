@@ -3,9 +3,6 @@
 #include "sensor.h"
 #include "timer.h"
 #include "control.h"
-#include "key.h"
-
-volatile bit running = 1;
 
 void delay_ms(unsigned int ms)
 {
@@ -15,31 +12,21 @@ void delay_ms(unsigned int ms)
         for (j = 0; j < 110; j++);
 }
 
+/* 占用 INT0 中断向量，避免链接器把普通函数放到 0x0003 */
+void int0_isr(void) interrupt 0
+{
+}
+
 void main(void)
 {
     motor_init();
     sensor_init();
     timer0_init();
     control_init();
-    key_init();
 
     while (1)
     {
-        if (key_pressed())
-        {
-            running = !running;
-
-            if (running)
-                control_init();
-            else
-                motor_stop();
-        }
-
-        if (running)
-            control_run();
-        else
-            motor_stop();
-
-        delay_ms(5);
+        control_run();
+        delay_ms(3);
     }
 }

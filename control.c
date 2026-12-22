@@ -4,21 +4,22 @@
 #include "motor.h"
 
 /* ===== 速度 ===== */
-#define BASE_SPEED          14
-#define CURVE_SPEED         11
-#define SHARP_SPEED          8
+#define BASE_SPEED          17
+#define CURVE_SPEED         16
+#define SHARP_SPEED         15
 
-#define MIN_SPEED            0
-#define MAX_SPEED           28
+/* 允许内侧轮反转，急弯才能转过去 */
+#define MIN_SPEED          -24
+#define MAX_SPEED           38
 
 /* ===== PD ===== */
-#define KP                   5
-#define KD                   2
-#define MAX_CORRECTION      20
+#define KP                  10
+#define KD                   4
+#define MAX_CORRECTION      40
 
 /* ===== 平滑 ===== */
-#define CORRECTION_SLEW      4
-#define MOTOR_SLEW           3
+#define CORRECTION_SLEW      8
+#define MOTOR_SLEW           6
 
 /* ===== 弯道阈值 ===== */
 #define CURVE_THRESHOLD    120
@@ -26,11 +27,20 @@
 
 /* ===== 丢线保护 ===== */
 #define LOST_HOLD_COUNT     2
-#define LOST_FORWARD_COUNT  4
-#define LOST_SEARCH_LIMIT  40
+#define LOST_FORWARD_LIMIT 40
+#define LOST_SEARCH_LIMIT 180
 
-#define SEARCH_INNER         5
-#define SEARCH_OUTER        17
+/* 直道丢线：慢速直行找线；有方向丢线：原地转向找线 */
+#define LOST_FORWARD_SPEED  20
+#define SEARCH_INNER       -20
+#define SEARCH_OUTER        34
+
+/* ===== Y 字左支：左转进入 ===== */
+#define Y_TURN_TIME        200
+#define Y_TURN_MIN          25
+#define Y_TURN_INNER       -22
+#define Y_TURN_OUTER        30
+#define Y_FOLLOW_TIME      240
 
 /* ===== 状态 ===== */
 static int filtered_position = 0;
@@ -40,11 +50,15 @@ static int applied_correction = 0;
 static int current_left_speed = 0;
 static int current_right_speed = 0;
 
-static signed char last_direction = 0;
+static signed char last_side = 0;
+static int last_clean_position = 0;
 
 static unsigned char filter_ready = 0;
 static unsigned char lost_count = 0;
 static unsigned char searching = 0;
+
+static unsigned char y_turn_timer = 0;
+static unsigned char y_follow_timer = 0;
 
 
 /* ===== 绝对值 ===== */
@@ -90,11 +104,15 @@ void control_init(void)
     current_left_speed = 0;
     current_right_speed = 0;
 
-    last_direction = 0;
+    last_side = 0;
+    last_clean_position = 0;
 
     filter_ready = 0;
     lost_count = 0;
     searching = 0;
+
+    y_turn_timer = 0;
+    y_follow_timer = 0;
 
     motor_stop();
 }
@@ -115,13 +133,39 @@ void control_run(void)
     int left_target;
     int right_target;
 
+    unsigned char i;
+    unsigned char groups;
+    unsigned char black_count;
+    unsigned char in_block;
+
     sensor_value = sensor_read();
+
+    /* 左转进左支后的保护期：右侧主线还在视野里就屏蔽它，只跟左支 */
+    if (y_follow_timer > 0)
+    {
+        if ((sensor_value & 0x03) == 0)
+        {
+            y_follow_timer = 0;
+        }
+        else if ((sensor_value & 0x3C) != 0)
+        {
+            sensor_value &= ~0x03;
+            y_follow_timer--;
+        }
+        else
+        {
+            y_follow_timer = 0;
+        }
+    }
 
     /* ===== 丢线保护 ===== */
     if (!sensor_position(sensor_value, &position))
     {
         if (lost_count < 255)
             lost_count++;
+
+        y_turn_timer = 0;
+        y_follow_timer = 0;
 
         if (lost_count <= LOST_HOLD_COUNT)
         {
@@ -132,21 +176,8 @@ void control_run(void)
 
         searching = 1;
 
-        if (lost_count <=
-            LOST_HOLD_COUNT + LOST_FORWARD_COUNT)
-        {
-            current_left_speed =
-                slew_toward(current_left_speed, 7, MOTOR_SLEW);
-
-            current_right_speed =
-                slew_toward(current_right_speed, 7, MOTOR_SLEW);
-
-            motor_run(current_left_speed,
-                      current_right_speed);
-            return;
-        }
-
-        if (lost_count > LOST_SEARCH_LIMIT)
+        /* 上电从未找到线，或搜索超时：刹车 */
+        if (!filter_ready || lost_count > LOST_SEARCH_LIMIT)
         {
             motor_stop();
 
@@ -156,34 +187,57 @@ void control_run(void)
             return;
         }
 
-        if (last_direction < 0)
+        /* 居中丢线：先慢速直行冲过断线；超时后改为原地转找线 */
+        if (lost_count <= LOST_FORWARD_LIMIT &&
+            filtered_position >= -120 &&
+            filtered_position <= 120)
         {
             current_left_speed =
                 slew_toward(current_left_speed,
-                            SEARCH_INNER, MOTOR_SLEW);
+                            LOST_FORWARD_SPEED, MOTOR_SLEW);
 
             current_right_speed =
                 slew_toward(current_right_speed,
-                            SEARCH_OUTER, MOTOR_SLEW);
-        }
-        else if (last_direction > 0)
-        {
-            current_left_speed =
-                slew_toward(current_left_speed,
-                            SEARCH_OUTER, MOTOR_SLEW);
-
-            current_right_speed =
-                slew_toward(current_right_speed,
-                            SEARCH_INNER, MOTOR_SLEW);
+                            LOST_FORWARD_SPEED, MOTOR_SLEW);
         }
         else
         {
-            motor_stop();
+            signed char dir;
 
-            current_left_speed = 0;
-            current_right_speed = 0;
+            if (filtered_position < -120)
+                dir = -1;
+            else if (filtered_position > 120)
+                dir = 1;
+            else if (last_clean_position < -120)
+                dir = -1;
+            else if (last_clean_position > 120)
+                dir = 1;
+            else
+                dir = last_side;
 
-            return;
+            if (dir == 0)
+                dir = 1;
+
+            if (dir < 0)
+            {
+                current_left_speed =
+                    slew_toward(current_left_speed,
+                                SEARCH_INNER, MOTOR_SLEW);
+
+                current_right_speed =
+                    slew_toward(current_right_speed,
+                                SEARCH_OUTER, MOTOR_SLEW);
+            }
+            else
+            {
+                current_left_speed =
+                    slew_toward(current_left_speed,
+                                SEARCH_OUTER, MOTOR_SLEW);
+
+                current_right_speed =
+                    slew_toward(current_right_speed,
+                                SEARCH_INNER, MOTOR_SLEW);
+            }
         }
 
         motor_run(current_left_speed,
@@ -193,6 +247,46 @@ void control_run(void)
 
     /* ===== 找回黑线 ===== */
     lost_count = 0;
+
+    /* ===== 统计黑线特征（Y 字判定用） ===== */
+    groups = 0;
+    black_count = 0;
+    in_block = 0;
+
+    for (i = 0; i < 6; i++)
+    {
+        if (sensor_value & (1 << i))
+        {
+            if (!in_block)
+            {
+                groups++;
+                in_block = 1;
+            }
+
+            black_count++;
+        }
+        else
+        {
+            in_block = 0;
+        }
+    }
+
+    /* ===== Y 字左支：直道居中、左侧多出支线、右侧干净 → 左转进入 ===== */
+    if (y_turn_timer == 0 &&
+        (black_count >= 4 || groups >= 2) &&
+        (sensor_value & 0x30) != 0 &&
+        (sensor_value & 0x03) == 0 &&
+        abs_value(last_clean_position) <= 150 &&
+        abs_value(filtered_position) <= 180 &&
+        abs_value(applied_correction) <= 12)
+    {
+        y_turn_timer = Y_TURN_TIME;
+        y_follow_timer = 0;
+    }
+
+    /* 只有正常单线时才更新基准位置 */
+    if (black_count <= 2 && groups <= 1)
+        last_clean_position = position;
 
     if (!filter_ready || searching)
     {
@@ -210,7 +304,7 @@ void control_run(void)
         previous_position = filtered_position;
 
         filtered_position =
-            (filtered_position + position * 2) / 3;
+            (filtered_position + position * 3) / 4;
 
         derivative =
             filtered_position - previous_position;
@@ -218,11 +312,40 @@ void control_run(void)
 
     abs_position = abs_value(filtered_position);
 
-    /* ===== 记录方向 ===== */
+    /* ===== Y 字左转：转到左支回到中间，或超时退出 ===== */
+    if (y_turn_timer > 0)
+    {
+        if (y_turn_timer <= Y_TURN_TIME - Y_TURN_MIN &&
+            (sensor_value & 0x30) == 0 &&
+            (sensor_value & 0x0C) != 0)
+        {
+            y_turn_timer = 0;
+            y_follow_timer = Y_FOLLOW_TIME;
+            searching = 1;
+        }
+        else
+        {
+            y_turn_timer--;
+
+            current_left_speed =
+                slew_toward(current_left_speed,
+                            Y_TURN_INNER, MOTOR_SLEW);
+
+            current_right_speed =
+                slew_toward(current_right_speed,
+                            Y_TURN_OUTER, MOTOR_SLEW);
+
+            motor_run(current_left_speed,
+                      current_right_speed);
+            return;
+        }
+    }
+
+    /* 记录最后偏侧，丢线且居中时用来决定转向 */
     if (filtered_position < -60)
-        last_direction = -1;
+        last_side = -1;
     else if (filtered_position > 60)
-        last_direction = 1;
+        last_side = 1;
 
     /* ===== 提前降速 ===== */
     if (abs_position >= SHARP_THRESHOLD)
