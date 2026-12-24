@@ -1,4 +1,4 @@
-C51 COMPILER V9.54   SENSOR                                                                12/22/2026 16:33:26 PAGE 1   
+C51 COMPILER V9.54   SENSOR                                                                12/24/2026 16:20:00 PAGE 1   
 
 
 C51 COMPILER V9.54, COMPILATION OF MODULE SENSOR
@@ -62,7 +62,7 @@ line level    source
   52   1      }
   53          
   54          /* 读取六路传感器并进行滤波 */
-C51 COMPILER V9.54   SENSOR                                                                12/22/2026 16:33:26 PAGE 2   
+C51 COMPILER V9.54   SENSOR                                                                12/24/2026 16:20:00 PAGE 2   
 
   55          unsigned char sensor_read(void)
   56          {
@@ -126,7 +126,7 @@ line level    source
  114   2          }
  115   1      
  116   1          if (sensor_value & 0x10)
-C51 COMPILER V9.54   SENSOR                                                                12/22/2026 16:33:26 PAGE 3   
+C51 COMPILER V9.54   SENSOR                                                                12/24/2026 16:20:00 PAGE 3   
 
  117   1          {
  118   2              sum -= 300;

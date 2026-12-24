@@ -1,8 +1,10 @@
 #include <REG52.H>
+
 #include "motor.h"
 #include "sensor.h"
 #include "timer.h"
 #include "control.h"
+
 
 void delay_ms(unsigned int ms)
 {
@@ -12,10 +14,12 @@ void delay_ms(unsigned int ms)
         for (j = 0; j < 110; j++);
 }
 
-/* 占用 INT0 中断向量，避免链接器把普通函数放到 0x0003 */
+
+/* 保留原工程 INT0 中断向量 */
 void int0_isr(void) interrupt 0
 {
 }
+
 
 void main(void)
 {
@@ -27,6 +31,7 @@ void main(void)
     while (1)
     {
         control_run();
+
         delay_ms(3);
     }
 }
